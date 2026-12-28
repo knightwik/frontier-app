@@ -1,7 +1,8 @@
 import {autosave,readRun,restoreRun} from './runs.js';
+import {backups} from './backup.js';
 import {controls} from './touch.js';
 let v2=false,activeBuild,rule=0,dex={},loaded;
-import {media,readRom,build,prepare,modern,readDex} from './install.js';
+import {media,readRom,build,prepare,modern,latest,readDex} from './install.js';
 import './offline.js';
 let saver=null,starting=false,closing=false;
 import {Nostalgist} from './vendor/nostalgist.js';
@@ -10,9 +11,28 @@ import {today,dailySeed} from './seed.mjs';
 const $=id=>document.getElementById(id),say=s=>$('message').textContent=s;
 const track=new Audio();
 track.loop=true;
-function theme(id){
- track.src=media((id?'champion':'summit')+'.m4a');
- track.play().catch(()=>{});
+const AudioEngine=window.AudioContext;
+let music,bus,source,sequence=0;
+function stopMusic(){
+ sequence++;track.pause();source?.stop();source?.disconnect();source=null;
+}
+async function theme(id){
+ stopMusic();
+ const token=sequence,url=media((id?'champion':'summit')+'.m4a');
+ if(id&&AudioEngine){
+  try{
+   if(!music){music=new AudioEngine();bus=music.createGain();bus.connect(music.destination);sound()}
+   await music.resume();
+   const buffer=await music.decodeAudioData(await (await fetch(url)).arrayBuffer());
+   if(sequence!==token)return;
+   if(buffer.duration<120)throw Error();
+   source=music.createBufferSource();source.buffer=buffer;
+   // Matching bars in the supplied recording, measured at 11,025 samples/s.
+   source.loop=true;source.loopStart=41;source.loopEnd=41+849177/11025;
+   source.connect(bus);source.start();return;
+  }catch{if(sequence!==token)return}
+ }
+ track.src=url;track.play().catch(()=>{});
 }
 const bosses=['Red','Cynthia'],stats=['HP','Attack','Defense','Speed','Sp. Atk','Sp. Def'];
 let boss=0,seed,emu,pace,ram=-1,tick,files,names,phase=0,round=0,speed=Number(localStorage.frontierRate)||1;
@@ -57,12 +77,14 @@ function find(){
 }
 async function menu(){
  const save=await readRun();
+ $('rule').options[4].disabled=!latest(build);
  $('rule').hidden=!modern(build);
  $('rule').value=localStorage.frontierRule||'0';
  $('rule').onchange=()=>localStorage.frontierRule=$('rule').value;
+ if($('rule').selectedOptions[0]?.disabled)$('rule').value=0;
  $('practice').onclick=()=>{$('random').click();boot(false)};
- $('resume').hidden=!save;
- $('resume').textContent=save?'Resume · '+bosses[save.opponent]+' · Round '+save.round+(save.phase===2?' · Rewards':''):'';
+ $('resume').hidden=$('backup').hidden=!save;
+ $('resume').textContent=save?'Resume · '+bosses[save.opponent]+' · Round '+save.round+(save.phase===2?' · Rewards':save.phase===6?' · Arena':''):'';
  $('go').textContent=save?'New Frontier':'Start Frontier';
  $('resume').onclick=()=>{choose(save.boss);$('seed').value=save.seed;boot(true,save)};
  $('go').onclick=()=>{if(!save||confirm('Replace your saved Frontier run?'))boot(true)};
@@ -74,7 +96,7 @@ async function boot(frontier,save){
  activeBuild=save?.build||build;v2=modern(activeBuild);
  rule=v2?(save?.rule??Number($('rule').value)):0;
  if(loaded!==activeBuild||!dex.species){files=null;loaded=activeBuild}
- starting=true;$('update').hidden=true;$('pad').inert=true;$('team').disabled=true;$('game').classList.remove('ended');theme(boss);$('menu').hidden=true;$('game').hidden=false;$('shop').hidden=true;$('pad').hidden=false;
+ starting=true;$('update').hidden=true;$('pad').inert=true;$('team').disabled=true;$('game').classList.remove('ended');theme(save?.opponent??boss);$('menu').hidden=true;$('game').hidden=false;$('shop').hidden=true;$('pad').hidden=false;
  $('exit').disabled=true;say('Loading Emerald…');document.body.classList.add('playing');
  try{
   const f=await (files??=load()),rom=f.bytes,cfg=new DataView(rom.buffer,f.index);
@@ -101,6 +123,7 @@ $('copy').onclick=()=>navigator.clipboard.writeText(String(seed)).then(()=>say('
 async function stop(failed=false){
  if(closing||busy||starting)return;
  closing=true;$('exit').disabled=true;$('pad').inert=true;$('team').disabled=true;$('shop').inert=true;
+ for(let i=0;reading&&i<80;i++)await new Promise(resolve=>setTimeout(resolve,20));
  if(saver){
   if(!failed&&phase!==5&&!(await saver.flush())&&!confirm('Save failed. Exit using the previous checkpoint?')){
    closing=false;$('exit').disabled=false;$('pad').inert=false;$('team').disabled=false;$('shop').inert=false;return;
@@ -109,23 +132,44 @@ async function stop(failed=false){
  }
  $('shop').inert=false;
  
- track.pause();clearInterval(tick);pace?.stop();pace=null;
- if(emu)await emu.exit();for(const c of contexts.splice(0))if(c.state!=='closed')await c.close();emu=null;phase=round=0;ram=-1;
+ stopMusic();clearInterval(tick);pace?.stop();pace=null;
+ if(emu)await emu.exit();for(const c of contexts.splice(0))if(c.state!=='closed')await c.close();emu=null;phase=round=0;ram=-1;positionPanel();
  document.body.classList.remove('playing');$('update').hidden=false;await menu();closing=false;$('menu').hidden=false;$('game').hidden=true;$('round').textContent='';say('');
 }
 $('exit').onclick=()=>stop();
 const updateControls=controls(()=>({emu,box,v2,phase,saver}));
+const wide=matchMedia('(min-width: 1000px) and (min-height: 530px)');
+let dock=false,selection={},snapshot='',reading=false,lastRead=0;
+function positionPanel(){
+ const next=wide.matches&&phase===1&&!closing;
+ if(next===dock)return;
+ const dialog=document.querySelector('dialog');
+ if(dialog.open)dialog.close();
+ dock=next;selection={};snapshot='';lastRead=0;
+ document.body.classList.toggle('docked',dock);
+ (dock?$('side'):dialog).append($('match'));
+ $('match').hidden=false;
+ if(dock)$('match').textContent='Reading teams…';
+}
+wide.onchange=positionPanel;
 function poll(){
  if(!find())return;
  const b=box(),p=b.getUint8(23),r=b.getUint16(20,true);
  updateControls();
- if(p===phase&&r===round)return;
- if(p!==1)track.pause();
+ if(p===phase&&r===round){
+  if(dock&&!reading&&Date.now()-lastRead>480&&!$('match').querySelector('select:focus'))inspectTeam(true);
+  return;
+ }
+ const active=p===6||p===1;
+ $('fight').hidden=p!==6;
+ $('team').textContent=p===6?'Lineup':'Team';
+ if(!active)stopMusic();
  else if(round!==0&&round!==r)theme(b.getUint8(22));
- $('game').classList.toggle('ended',p!==1);
- phase=p;round=r;say('');$('round').textContent=bosses[b.getUint8(22)]+' · Round '+r;
- $('shop').hidden=p===1;$('pad').hidden=p!==1;document.body.classList.toggle('playing',p===1);
+ $('game').classList.toggle('ended',!active);
+ phase=p;round=r;positionPanel();say('');$('round').textContent=bosses[b.getUint8(22)]+' · Round '+r;
+ $('shop').hidden=active;$('pad').hidden=!active;document.body.classList.toggle('playing',active);
  if(saver){if(p===3)$('exit').textContent='Menu';saver.flush()}
+ if(p===6){say('Lineup to reorder · Walk up and press A or tap Battle');return}
  if(p===2){member=offer=0;mode='swap';rewards();$('shop').scrollIntoView()}
  else if(p!==1){$('shop').innerHTML='<h2>'+({3:'Defeat',4:'Victory',5:'Team unavailable'}[p]||'Battle ended')+'</h2><button class="wide primary">Back to menu</button>';$('shop').innerHTML+='<div class="tabs"><button id="retry">Retry</button><button id="another">Random team</button><button id="today">Daily</button></div>';
  $('shop').querySelector('button').onclick=()=>stop();
@@ -144,7 +188,7 @@ for(const el of document.querySelectorAll('[data-key]')){
 }
 const keyboard={ArrowUp:'up',ArrowLeft:'left',ArrowDown:'down',ArrowRight:'right',z:'a',x:'b',a:'l',s:'r',Enter:'start'};
 for(const event of ['keydown','keyup'])window.addEventListener(event,e=>{
- const k=keyboard[e.key];if(starting||closing||!emu||phase!==1||!k||document.querySelector('dialog').open)return;e.preventDefault();if(event==='keyup')saver?.changed();if(!e.repeat)emu[event==='keydown'?'pressDown':'pressUp'](k)
+ const k=keyboard[e.key];if(starting||closing||!emu||![1,6].includes(phase)||!k||document.querySelector('dialog').open)return;e.preventDefault();if(event==='keyup')saver?.changed();if(!e.repeat)emu[event==='keydown'?'pressDown':'pressUp'](k)
 });
 const contexts=[];let muted=localStorage.frontierMute==='1';
 $('volume').value=localStorage.frontierVolume??30;
@@ -152,6 +196,7 @@ function sound(){
  const value=Number($('volume').value);localStorage.frontierVolume=value;localStorage.frontierMute=Number(muted);
  $('mute').textContent=muted?'Unmute':'Mute';
  
+ if(bus)bus.gain.value=muted?0:value/100;
  track.muted=muted;track.volume=value/100;for(const c of contexts)c.output.gain.value=muted?0:value/100;
 }
 $('mute').onclick=()=>{muted=!muted;sound()};$('volume').oninput=()=>{muted=false;sound()};sound();
@@ -222,16 +267,61 @@ if(window.AudioContext)window.AudioContext=class extends window.AudioContext{
 
 
 import {teamPanel} from './panel.js';
-$('team').onclick=async()=>{
+$('fight').onclick=()=>{
+ if(phase===6&&!busy&&!closing&&box().getUint8(23)===6){box().setUint8(25,8);saver?.changed()}
+};
+function lineup(){
+ const dialog=document.querySelector('dialog'),panel=$('formation');
+ let chosen=0,swap=false;
+ function draw(){
+  const group=stats.map((_,i)=>readSlot(i)),m=group[chosen];
+  panel.innerHTML='<b>'+(swap?'Select a teammate to swap with':'Lead · '+group[0].name)+'</b><div class="grid">'+group.map((x,i)=>{
+   const art=dex.species[x.id]?.art?.[box().getUint8(2584+24*i+9)];
+   return '<button data-slot="'+i+'" aria-pressed="'+(i===chosen)+'">'+(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+x.name+'<small>'+(dex.species[x.id]?.types||[]).join('/')+'</small></button>';
+  }).join('')+'</div><div class="tabs"><button id="lead" '+(!chosen?'disabled':'')+'>Make lead</button><button id="swap">'+(swap?'Cancel':'Swap position')+'</button></div><b>'+m.name+'</b><small>'+[names.abilities[box().getUint16(2584+24*chosen,true)],m.item].filter(Boolean).join(' · ')+'</small>'+m.moves.map(id=>'<p>'+moveName(id)+'<small>'+(dex.moves[id]?.text||'')+'</small></p>').join('');
+  for(const btn of panel.querySelectorAll('[data-slot]'))btn.onclick=()=>{const target=+btn.dataset.slot;if(swap)return exchange(target);chosen=target;draw()};
+  $('lead').onclick=()=>exchange(0);
+  $('swap').onclick=()=>{swap=!swap;draw()};
+ }
+ async function exchange(target){
+  if(busy||phase!==6)return;
+  busy=true;panel.inert=true;
+  try{
+   const b=box();b.setUint8(26,chosen);b.setUint8(27,target);b.setUint8(25,9);
+   for(let n=0;n<80&&box().getUint8(25);n++)await new Promise(r=>setTimeout(r,20));
+   if(!box().getUint8(25)){chosen=target;swap=false;draw();await saver?.flush()}
+  }finally{busy=false;panel.inert=false}
+ }
+ $('match').hidden=true;panel.hidden=false;draw();dialog.showModal();dialog.scrollTop=0;
+ dialog.onclose=()=>{panel.hidden=true;$('match').hidden=false};
+ dialog.onclick=e=>{if(e.target===dialog||e.target.id==='close')dialog.close()};
+}
+$('team').onclick=()=>inspectTeam(false);
+async function inspectTeam(auto){
+ if(auto!==dock||reading)return;
+ if(phase===6&&!starting&&!closing)return lineup();
  if(!emu||phase!==1||box().getUint8(25)||closing||starting)return;
+ reading=true;lastRead=Date.now();
+ try{
  box().setUint8(25,7);
  for(let n=0;n<60;n++){
   await new Promise(r=>setTimeout(r,20));
   if(!emu||phase!==1)return;
-  if(!box().getUint8(25)){await saver?.flush();if(emu&&!closing&&phase===1&&!document.querySelector('dialog').open)teamPanel({box,readSlot,pace,names,moveName,say,dex,v2,rule});return}
+  if(!box().getUint8(25)){
+   if(auto){
+    const view=box(),part=(start,n)=>String.fromCharCode(...new Uint8Array(view.buffer,view.byteOffset+start,n));
+    const signature=part(32,504)+part(2584,290)+part(2879,latest(activeBuild)?155:1);
+    if(snapshot===signature||$('match').querySelector('select:focus'))return;
+    snapshot=signature;
+   }else await saver?.flush();
+   if(emu&&!closing&&phase===1&&auto===dock&&!document.querySelector('dialog').open)teamPanel({box,readSlot,pace,names,moveName,say,dex,v2,rule,v3:latest(activeBuild),dock,selection:auto?selection:{}});
+   return;
+  }
  }
  if(emu&&box().getUint8(25)===7)box().setUint8(25,0);
- say('Try Team again after this screen.');
+ if(!auto)say('Try Team again after this screen.');
+ }finally{reading=false}
 };
 
+backups(async save=>{choose(save.boss);$('seed').value=save.seed;await boot(true,save)},say);
 prepare(async()=>{choose(0);await menu()});

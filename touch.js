@@ -15,7 +15,7 @@ export function controls(state){
  $('special').onclick=()=>pulse('start');
  const screen=$('screen');
  screen.onpointerdown=e=>{
-  if(!enabled||held||state().phase!==1)return;
+  if(!enabled||held||![1,6].includes(state().phase))return;
   screen.setPointerCapture(e.pointerId);
   start=[e.clientX,e.clientY,e.pointerId];
  };
@@ -23,13 +23,24 @@ export function controls(state){
  screen.onpointerup=async e=>{
   if(!start||start[2]!==e.pointerId||held)return;
   const {emu,box,v2,phase}=state(),dx=e.clientX-start[0],dy=e.clientY-start[1];
-  start=null;if(!emu||phase!==1)return;
+  start=null;if(!emu||![1,6].includes(phase))return;
   const rect=screen.getBoundingClientRect(),x=240*(e.clientX-rect.left)/rect.width,y=160*(e.clientY-rect.top)/rect.height;
   const kind=v2?box().getUint8(2874):0;
   held=true;
   try{
    if(Math.max(Math.abs(dx),Math.abs(dy))>22)return await pulse(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');
+   if(phase===6){
+    if(y<52&&x>86&&x<154)return $('fight').click();
+    const sx=x-box().getUint8(2954),sy=y-box().getUint8(2955);
+    return await pulse(Math.abs(sx)>Math.abs(sy)?sx>0?'right':'left':sy>0?'down':'up');
+   }
    let target;
+   if(kind===8){
+    if(x<102)return await pulse(x<51?'left':'right');
+    if(y<8||y>136)return;
+    target=Math.min(box().getUint8(2878)-1,Math.floor((y-8)/16));
+   }
+   if(kind===9&&x>140)target=+(y>=136);
    if(kind===1&&x>=120&&y>=112)target=+(x>=176)+2*(y>=136);
    if(kind===2&&x<160&&y>=112)target=+(x>=80)+2*(y>=136);
    if(kind===3&&x<88&&y>=16&&y<108)target=0;
@@ -60,7 +71,7 @@ export function controls(state){
   $('touch').textContent=enabled?'Buttons':'Touch';
   const b=phase===1&&v2?box():null,usable=b?.getUint8(2874)===2?b.getUint8(2876):0;
   $('special').hidden=!usable;
-  if(usable){$('special').textContent=['','Mega','Burst','Z','Dynamax','Tera'][usable];$('special').setAttribute('aria-pressed',String(!!b.getUint8(2877)))}
+  if(usable){$('special').textContent=['','Mega','Burst','Z-Move','Dynamax','Tera'][usable];$('special').setAttribute('aria-pressed',String(!!b.getUint8(2877)))}
  }
  wake();return update;
 }

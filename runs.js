@@ -8,7 +8,7 @@ export function autosave({emu,box,seed,boss,build,rule,warn,pace}){
   try{
    const b=box(),phase=b.getUint8(23);
    if(phase===3){await record(key,null);return true}
-   if(![1,2].includes(phase)||b.getUint8(25)||pace.paused)return false;
+   if(![1,2,6].includes(phase)||b.getUint8(25)||pace.paused)return false;
    const rev=revision;
    const {state}=await emu.saveState();
    const data=await state.arrayBuffer();
