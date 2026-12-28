@@ -13,7 +13,37 @@ export function controls(state){
   await sleep(32);
  };
  $('special').onclick=()=>pulse('start');
- const screen=$('screen');
+ const screen=$('screen'),stick=$('stick');
+ let drag=null,dir=null;
+ function release(){
+  if(dir)drag?.emu.pressUp(dir);
+  if(drag)state().saver?.changed();
+  drag=dir=null;stick.firstElementChild.style.transform='';
+ }
+ function move(e){
+  if(!drag||drag.id!==e.pointerId)return;
+  if(state().phase!==6||state().emu!==drag.emu)return release();
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y,r=Math.hypot(dx,dy),k=Math.min(1,32/Math.max(1,r));
+  stick.firstElementChild.style.transform='translate('+dx*k+'px,'+dy*k+'px)';
+  const next=r<10?null:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
+  if(next===dir)return;
+  if(dir)drag.emu.pressUp(dir);
+  dir=next;if(dir)drag.emu.pressDown(dir);
+ }
+ stick.onpointerdown=e=>{
+  const {emu,phase}=state();
+  if(!enabled||phase!==6||!emu||drag)return;
+  e.preventDefault();stick.setPointerCapture(e.pointerId);
+  const rect=stick.getBoundingClientRect();
+  drag={emu,id:e.pointerId,x:rect.left+rect.width/2,y:rect.top+rect.height/2};
+  move(e);
+ };
+ stick.onpointermove=move;
+ stick.onlostpointercapture=stick.onpointerup=stick.onpointercancel=e=>{if(drag?.id===e.pointerId)release()};
+ window.addEventListener('blur',release);
+ document.addEventListener('visibilitychange',release);
+ $('exit').addEventListener('click',release,true);
+ $('team').addEventListener('click',release,true);
  screen.onpointerdown=e=>{
   if(!enabled||held||![1,6].includes(state().phase))return;
   screen.setPointerCapture(e.pointerId);
@@ -28,13 +58,20 @@ export function controls(state){
   const kind=v2?box().getUint8(2874):0;
   held=true;
   try{
+   if(kind===11&&Math.abs(dx)>22&&Math.abs(dx)>Math.abs(dy))return await pulse(dx>0?'r':'l');
    if(Math.max(Math.abs(dx),Math.abs(dy))>22)return await pulse(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');
    if(phase===6){
     if(y<52&&x>86&&x<154)return $('fight').click();
     const sx=x-box().getUint8(2954),sy=y-box().getUint8(2955);
     return await pulse(Math.abs(sx)>Math.abs(sy)?sx>0?'right':'left':sy>0?'down':'up');
    }
+   if(kind===12)return await pulse('b');
+   if(kind===11)return await pulse(y>133?'b':x<128?(x<64?'l':'r'):y<82?'up':'down');
    let target;
+   if(kind===10){
+    if(y>141)return await pulse('b');
+    target=+(y>=80);
+   }
    if(kind===8){
     if(x<102)return await pulse(x<51?'left':'right');
     if(y<8||y>136)return;
@@ -67,9 +104,16 @@ export function controls(state){
  };
  function update(){
   const {phase,v2,box}=state();
+  if(phase!==6||!enabled)release();
+  document.body.classList.toggle('arena',phase===6);
   document.body.classList.toggle('touch',enabled);
   $('touch').textContent=enabled?'Buttons':'Touch';
   const b=phase===1&&v2?box():null,usable=b?.getUint8(2874)===2?b.getUint8(2876):0;
+  const kind=b?.getUint8(2874),left=document.querySelector('[data-key=l]'),right=document.querySelector('[data-key=r]');
+  left.hidden=!!v2&&![1,2,11,12].includes(kind);
+  left.textContent=kind===11?'Prev':kind===12?'Close':'Info';
+  right.hidden=kind!==11;
+  document.querySelector('[data-key=start]').hidden=kind===11||kind===12;
   $('special').hidden=!usable;
   if(usable){$('special').textContent=['','Mega','Burst','Z-Move','Dynamax','Tera'][usable];$('special').setAttribute('aria-pressed',String(!!b.getUint8(2877)))}
  }

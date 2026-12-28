@@ -1,10 +1,18 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v3.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v4.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
 
 Frontier keeps one automatic checkpoint per installation. Save & exit before closing for the latest state. Start a single battle or daily battle without replacing the checkpoint. A confirmed new Frontier overwrites it. Losing ends the run. App updates preserve the database, but clearing site data, removing the app or device storage eviction can erase it. The import ZIP does not contain your run.
+
+## Version 4
+
+Keep your installed icon. Choose Check update → Apply update → Import v4. Select the matching private ZIP. Older runs keep their original engine and opponents. Use Single battle to try the new opponents without overwriting your Frontier checkpoint. New Frontier starts a fresh streak with your selected opponent and advances through the roster after wins.
+
+The regional selector has 153 choices. Red and Cynthia are shortcuts. Thirty opponents use their ace as the icon. Teams are adapted for level 100 singles, and several regions use substitute music. In Touch mode drag the joystick to walk or press Battle. Each Lineup move card expands for its effect. Info opens battle status or move help. Prev and Next cycle battlers on the detail screen. The calculator uses 16 engine rolls on supported active attacks. Conditional effects and other predictions can still differ.
+
+Keep v3.js and pack-v3 for existing saves. V4 uses pack-v4. Do not replace the published v4 hash on future releases.
 
 ## Maintenance
 

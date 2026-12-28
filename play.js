@@ -2,7 +2,7 @@ import {autosave,readRun,restoreRun} from './runs.js';
 import {backups} from './backup.js';
 import {controls} from './touch.js';
 let v2=false,activeBuild,rule=0,dex={},loaded;
-import {media,readRom,build,prepare,modern,latest,readDex} from './install.js';
+import {media,readRom,build,prepare,modern,latest,expanded,readDex} from './install.js';
 import './offline.js';
 let saver=null,starting=false,closing=false;
 import {Nostalgist} from './vendor/nostalgist.js';
@@ -18,6 +18,7 @@ function stopMusic(){
 }
 async function theme(id){
  stopMusic();
+ if(id>1)return;
  const token=sequence,url=media((id?'champion':'summit')+'.m4a');
  if(id&&AudioEngine){
   try{
@@ -43,7 +44,11 @@ function locate(a,magic,ok=()=>true){
  return -1;
 }
 function choose(i){
- boss=i;$('title').textContent=bosses[i];$('portrait').src=media(bosses[i].toLowerCase()+'.png');
+ const rec=media('roster.json')?.[i-2];
+ if(!bosses[i])return say('Import the latest game ZIP first.');
+ boss=i;$('title').textContent=bosses[i];$('portrait').src=rec?'data:image/png;base64,'+rec.art:media(bosses[i].toLowerCase()+'.png');
+ $('opponent').value=i;
+ $('caption').textContent=rec?.ace?'Ace · '+rec.ace.replace('_',' '):'Lv. 100 · Singles';
  ['red','cynthia'].forEach((id,j)=>$(id).setAttribute('aria-pressed',String(i===j)));
 }
 $('seed').value=dailySeed(today());
@@ -91,6 +96,7 @@ async function menu(){
 }
 async function boot(frontier,save){
  if(starting||emu)return;
+ if(save&&(!bosses[save.boss]||!bosses[save.opponent]))return say('Import Frontier-Game-v4.zip to resume this run.');
  seed=Number($('seed').value);
  if(!Number.isInteger(seed)||seed<=0||seed>4294967295)return say('Enter a seed between 1 and 4294967295.');
  activeBuild=save?.build||build;v2=modern(activeBuild);
@@ -118,7 +124,7 @@ async function boot(frontier,save){
  }catch(e){files=null;starting=false;await stop(true);say(e.message);console.error(e)}
 }
 $('single').onclick=()=>boot(false);
-$('daily').onclick=()=>{const n=dailySeed(today());choose(n%2);$('seed').value=n;boot(false)};
+$('daily').onclick=()=>{const n=dailySeed(today());choose(n%bosses.length);$('seed').value=n;boot(false)};
 $('copy').onclick=()=>navigator.clipboard.writeText(String(seed)).then(()=>say('Copied '+seed),()=>say(String(seed)));
 async function stop(failed=false){
  if(closing||busy||starting)return;
@@ -166,7 +172,7 @@ function poll(){
  if(!active)stopMusic();
  else if(round!==0&&round!==r)theme(b.getUint8(22));
  $('game').classList.toggle('ended',!active);
- phase=p;round=r;positionPanel();say('');$('round').textContent=bosses[b.getUint8(22)]+' · Round '+r;
+ phase=p;round=r;updateControls();positionPanel();say('');$('round').textContent=bosses[b.getUint8(22)]+' · Round '+r;
  $('shop').hidden=active;$('pad').hidden=!active;document.body.classList.toggle('playing',active);
  if(saver){if(p===3)$('exit').textContent='Menu';saver.flush()}
  if(p===6){say('Lineup to reorder · Walk up and press A or tap Battle');return}
@@ -182,8 +188,19 @@ function poll(){
 }
 for(const el of document.querySelectorAll('[data-key]')){
  const key=el.dataset.key;
- el.onpointerdown=e=>{e.preventDefault();el.setPointerCapture(e.pointerId);emu?.pressDown(key)};
- el.onlostpointercapture=()=>{emu?.pressUp(key);saver?.changed()};
+ let since=0,controller=null,timer;
+ const release=()=>{
+  clearTimeout(timer);
+  if(controller&&controller===emu){controller.pressUp(key);saver?.changed()}
+  controller=null;
+ };
+ el.onpointerdown=e=>{
+  if(!emu||starting||closing)return;
+  e.preventDefault();release();el.setPointerCapture(e.pointerId);
+  controller=emu;since=performance.now();controller.pressDown(key);
+ };
+ el.onlostpointercapture=()=>{timer=setTimeout(release,Math.max(0,52-(performance.now()-since)))};
+ el.onpointercancel=release;window.addEventListener('blur',release);
  el.oncontextmenu=e=>e.preventDefault();
 }
 const keyboard={ArrowUp:'up',ArrowLeft:'left',ArrowDown:'down',ArrowRight:'right',z:'a',x:'b',a:'l',s:'r',Enter:'start'};
@@ -245,7 +262,7 @@ async function rewards(){
   moves.sort((a,b)=>a[1].localeCompare(b[1]));
   controls=select('old',m.moves.map((id,i)=>[i,'Replace '+moveName(id)]))+select('new',moves)+button('teach','Teach · 1 pt',false,!moves.length);
  }
- $('shop').innerHTML='<h2>Victory · '+points+' point'+(points===1?'':'s')+'</h2>'+grid(0,'m',member)+summary(m)+(points?'<div class="tabs">'+['Swap','Train','Move'].map((label,i)=>button('tab'+i,label,mode===['swap','train','move'][i])).join('')+'</div>'+controls:'')+'<button class="primary wide" data-shop="next">Heal & face '+bosses[1-b.getUint8(22)]+'</button>';
+ $('shop').innerHTML='<h2>Victory · '+points+' point'+(points===1?'':'s')+'</h2>'+grid(0,'m',member)+summary(m)+(points?'<div class="tabs">'+['Swap','Train','Move'].map((label,i)=>button('tab'+i,label,mode===['swap','train','move'][i])).join('')+'</div>'+controls:'')+'<button class="primary wide" data-shop="next">Heal & face '+bosses[expanded(activeBuild)?(b.getUint8(22)+1)%bosses.length:1-b.getUint8(22)]+'</button>';
 }
 $('shop').onclick=async e=>{
  const a=e.target.dataset.shop;if(!a||busy||phase!==2)return;
@@ -278,7 +295,10 @@ function lineup(){
   panel.innerHTML='<b>'+(swap?'Select a teammate to swap with':'Lead · '+group[0].name)+'</b><div class="grid">'+group.map((x,i)=>{
    const art=dex.species[x.id]?.art?.[box().getUint8(2584+24*i+9)];
    return '<button data-slot="'+i+'" aria-pressed="'+(i===chosen)+'">'+(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+x.name+'<small>'+(dex.species[x.id]?.types||[]).join('/')+'</small></button>';
-  }).join('')+'</div><div class="tabs"><button id="lead" '+(!chosen?'disabled':'')+'>Make lead</button><button id="swap">'+(swap?'Cancel':'Swap position')+'</button></div><b>'+m.name+'</b><small>'+[names.abilities[box().getUint16(2584+24*chosen,true)],m.item].filter(Boolean).join(' · ')+'</small>'+m.moves.map(id=>'<p>'+moveName(id)+'<small>'+(dex.moves[id]?.text||'')+'</small></p>').join('');
+  }).join('')+'</div><div class="tabs"><button id="lead" '+(!chosen?'disabled':'')+'>Make lead</button><button id="swap">'+(swap?'Cancel':'Swap position')+'</button></div><b>'+m.name+'</b><small>'+[names.abilities[box().getUint16(2584+24*chosen,true)],m.item].filter(Boolean).join(' · ')+'</small>'+'<div class="moveCards">'+m.moves.map(id=>{
+   const v=dex.moves[id]||{};
+   return '<details><summary>'+moveName(id)+'<small>'+[v.type,v.category,v.power?v.power+' power':'',v.acc===true?'Always hits':v.acc?v.acc+'% hit':''].filter(Boolean).join(' · ')+'</small></summary><small>'+(v.text||'No additional effect.')+'</small></details>'
+  }).join('')+'</div>';
   for(const btn of panel.querySelectorAll('[data-slot]'))btn.onclick=()=>{const target=+btn.dataset.slot;if(swap)return exchange(target);chosen=target;draw()};
   $('lead').onclick=()=>exchange(0);
   $('swap').onclick=()=>{swap=!swap;draw()};
@@ -314,7 +334,7 @@ async function inspectTeam(auto){
     if(snapshot===signature||$('match').querySelector('select:focus'))return;
     snapshot=signature;
    }else await saver?.flush();
-   if(emu&&!closing&&phase===1&&auto===dock&&!document.querySelector('dialog').open)teamPanel({box,readSlot,pace,names,moveName,say,dex,v2,rule,v3:latest(activeBuild),dock,selection:auto?selection:{}});
+   if(emu&&!closing&&phase===1&&auto===dock&&!document.querySelector('dialog').open)teamPanel({box,readSlot,pace,names,moveName,say,dex,v2,rule,v3:latest(activeBuild),v4:expanded(activeBuild),dock,selection:auto?selection:{}});
    return;
   }
  }
@@ -324,4 +344,15 @@ async function inspectTeam(auto){
 };
 
 backups(async save=>{choose(save.boss);$('seed').value=save.seed;await boot(true,save)},say);
-prepare(async()=>{choose(0);await menu()});
+prepare(async()=>{
+ const roster=media('roster.json')||[],picker=$('opponent');
+ bosses.splice(2,Infinity,...roster.map(b=>b.name));
+ picker.hidden=!roster.length;picker.replaceChildren();
+ const groups=new Map();
+ [{name:'Red',region:'Kanto'},{name:'Cynthia',region:'Sinnoh'},...roster].forEach(({name,region},i)=>{
+  if(!groups.has(region)){const group=document.createElement('optgroup');group.label=region;groups.set(region,group);picker.append(group)}
+  groups.get(region).append(new Option(name,i));
+ });
+ picker.onchange=()=>choose(+picker.value);
+ choose(0);await menu()
+});

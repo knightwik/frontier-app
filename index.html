@@ -164,20 +164,41 @@ body.docked #screen{width:min(100%,calc(150dvh - 505px));max-height:none}
  body:not(.playing) main{padding-inline:max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-right))}
  body.playing #pad>div:nth-child(3) button{min-width:40px}
 }
+#opponent{min-width:0;width:auto;flex:1.45;padding:7px;font-size:16px;min-height:44px}
+#menu .hero+.tabs{display:flex;gap:6px}
+#menu .hero+.tabs button{flex:1;padding:6px}
+.moveCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px;align-items:start}
+.moveCards details{padding:11px;background:#292239;border:1px solid #564767;border-radius:13px;text-align:left}
+.moveCards details[open]{border-color:#c0aafa}
+.moveCards summary{cursor:pointer;min-height:50px;font-weight:650;overflow-wrap:anywhere}
+.moveCards small{display:block;color:#c7badb;font-weight:400;line-height:1.4;margin-top:6px}
+#stick{display:none}
+body.arena #pad>div:nth-child(3),body.arena #pad button[data-key=b]{display:none!important}
+body.arena.touch #pad:not([hidden]){display:flex;justify-content:space-between;align-items:center}
+body.arena.touch #pad .ab{position:static;flex:none;margin-left:auto}
+body.arena.touch #stick{display:grid;place-items:center;order:-1;width:118px;height:118px;flex:none;background:#332950aa;border:2px solid #d4c2ff77;border-radius:50%;touch-action:none;pointer-events:auto;box-shadow:inset 0 0 24px #15112177}
+#stick i{border-radius:50%;background:#d9cdff;width:52px;height:52px;box-shadow:0 4px 10px #0006;pointer-events:none}
+@media(orientation:landscape) and (max-height:520px){body.arena.touch #pad:not([hidden]){height:118px;bottom:max(12px,env(safe-area-inset-bottom))}}
+body.arena #pad .ab button[data-key=a]{flex:none;width:70px;height:70px;min-width:70px;padding:0;display:grid;place-items:center}
+body.arena #pad .ab{min-width:78px;justify-content:center;align-items:center}
+#pad button[hidden]{display:none!important}
+#menu .hero+.tabs #opponent{max-width:50%;color:#efeaff;border:1px solid #7d6e99}
+body.arena #tools #fight{min-width:72px}
+@media(orientation:landscape) and (max-height:520px){body.arena.touch.playing #pad .ab{position:static;margin-left:auto;transform:none}body.arena.touch.playing #pad{align-items:center;justify-content:space-between}}
 </style></head><body>
 <main><header><b><i>◆</i> Frontier</b><div><button id="mute">Mute</button><input type="range" id="volume" aria-label="Volume" max="100" value="30"></div></header><button id="update">Check update</button>
 <section id="importBox"><div class="tag">First launch</div><h1>Import game</h1>
-<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v3.zip from Files. Leave it zipped.</p>
+<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v4.zip from Files. Leave it zipped.</p>
 <label class="primary" id="choose">Choose ZIP<input type="file" id="import" accept=".zip,application/zip,application/x-zip-compressed" disabled></label>
 <button hidden id="cancelImport">Cancel</button><p id="importStatus" role="status">The game and your saved run stay on this device.</p></section>
-<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v3 · Arena & regional forms</button><button id="resume" hidden class="primary wide"></button>
-<section class="hero"><div class="tag">Emerald Expansion</div><h1 id="title">Red</h1><small>Lv. 100 · Singles</small><img id="portrait"  alt=""></section>
-<div class="tabs"><button id="red" aria-pressed="true">Red</button><button id="cynthia" aria-pressed="false">Cynthia</button></div>
+<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v4 · Boss roster</button><button id="resume" hidden class="primary wide"></button>
+<section class="hero"><div class="tag">Emerald Expansion</div><h1 id="title">Red</h1><small id="caption">Lv. 100 · Singles</small><img id="portrait"  alt=""></section>
+<div class="tabs"><button id="red" aria-pressed="true">Red</button><button id="cynthia" aria-pressed="false">Cynthia</button><select aria-label="Opponent" id="opponent" hidden></select></div>
 <section><div class="row"><label for="seed">Seed</label><input id="seed" inputmode="numeric" maxlength="10"><button id="random">Shuffle</button></div>
 <select aria-label="Battle mechanic" id="rule"><option value="0">Classic</option><option value="1">Mega Evolution</option><option value="2">Dynamax</option><option value="3">Terastallization</option><option value="4">Z-Moves</option></select>
 <button class="wide primary" id="go">Start Frontier</button><div class="tabs"><button id="single">Single battle</button><button id="daily">Daily battle</button><button id="practice">Random battle</button></div></section><div class="tabs minor"><button id="backup" hidden>Back up run</button><button id="restore">Restore run</button><input id="restoreFile" type="file" hidden></div></div>
 <div id="game" hidden><div id="screen"></div><div id="controls" class="row"><span id="round"></span><button id="speed2">2×</button><button id="speed4">4×</button><button id="team">Team</button><button id="exit">Menu</button></div>
-<div class="row" id="tools"><button class="primary" id="fight" hidden>Battle</button><button id="touch" title="Tap a menu choice or swipe to move">Touch</button><button id="special" hidden></button><button id="full">Fullscreen</button><button id="copy">Seed</button></div><section id="pad"><div><span></span><button data-key="up">▲</button><span></span><button data-key="left">◀</button><span></span><button data-key="right">▶</button><span></span><button data-key="down">▼</button></div><div class="ab"><button data-key="b">B</button><button class="primary" data-key="a">A</button></div><div style="display:flex"><button data-key="l">L</button><button data-key="start">Start</button><button data-key="r">R</button></div></section>
+<div class="row" id="tools"><button class="primary" id="fight" hidden>Battle</button><button id="touch" title="Tap a menu choice or swipe to move">Touch</button><button id="special" hidden></button><button id="full">Fullscreen</button><button id="copy">Seed</button></div><section id="pad"><div><span></span><button data-key="up">▲</button><span></span><button data-key="left">◀</button><span></span><button data-key="right">▶</button><span></span><button data-key="down">▼</button></div><div class="ab"><button data-key="b">B</button><button class="primary" data-key="a">A</button></div><div style="display:flex"><button data-key="l">Info</button><button data-key="start">Start</button><button data-key="r" hidden>Next</button></div><span id="stick" role="group" aria-label="Move joystick"><i></i></span></section>
 <section id="shop" hidden></section></div><p id="message" role="status"></p><footer>mGBA · Emerald Expansion 1.18.0 · <span id="offline">Preparing offline files…</span></footer></main><aside id="side"></aside><dialog><button id="close">Close</button><section id="formation" hidden></section><section id="match"></section></dialog>
 <script type="module" src="play.js"></script></body></html>
 

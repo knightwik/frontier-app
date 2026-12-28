@@ -1,5 +1,5 @@
 import {estimate} from './vendor/estimate.js';
-export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,dex,v2,rule,v3}){
+export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,dex,v2,rule,v3,v4}){
  const dialog=document.querySelector('dialog'),panel=document.getElementById('match');
  const b=box();
  const types='- Normal Fighting Flying Poison Ground Rock Bug Ghost Steel Unknown Fire Water Grass Electric Psychic Ice Dragon Dark Fairy Stellar'.split(' ');
@@ -59,13 +59,14 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   const native=v3&&p.active&&q.active&&(!crit||normal);
   const max=native?b.getUint16(offset+2,true):0;
   const nativeAcc=native?b.getUint16(offset+4,true):0;
+  const rolls=v4&&max?Array.from({length:16},(_,r)=>b.getUint16(3034+32*(4*p.side+i)+2*r,true)):null;
   const ref=max?'<p>Engine estimate '+(100*b.getUint16(offset,true)/q.max).toFixed(1)+'–'+(100*max/q.max).toFixed(1)+'%</p>':'';
-  const result=q.entry>=q.hp&&q.hp?'Faints on entry':p.entry>=p.hp&&p.hp?'Faints on entry':estimate({...p,hp:Math.max(0,p.hp-p.entry),nativeAcc,accuracy:meta.acc,bp:['Return','Frustration'].includes(name)?bp:undefined},{...q,hp:Math.max(0,q.hp-q.entry)},name,normal?false:crit,extra);
+  const result=q.entry>=q.hp&&q.hp?'Faints on entry':p.entry>=p.hp&&p.hp?'Faints on entry':estimate({...p,hp:Math.max(0,p.hp-p.entry),nativeAcc,rolls,accuracy:meta.acc,bp:['Return','Frustration'].includes(name)?bp:undefined},{...q,hp:Math.max(0,q.hp-q.entry)},name,normal?false:crit,extra);
   const statusMove=meta.category==='Status';
   const chance=extra.hit||(nativeAcc>0&&nativeAcc<=100?nativeAcc+'%':null)||((meta.acc===true?100:meta.acc||0)+'%');
   const pp=p.pp[i]+'/'+p.total[i]+' PP';
   const content='<details class="attack"><summary><span class="attackName">'+display+'</span><span class="hit">'+chance+' hit</span><strong>'+(extra.avg||(statusMove?'Status':'—'))+'</strong><small>'+(extra.range===extra.avg?'':extra.range||(statusMove?meta.type:result))+'</small></summary><small>'+pp+' · '+detail+'</small>'+ref+'<p>'+(meta.text||'')+'</p>'+(extra.odds?'<p>'+extra.odds+'</p><p>'+extra.effect+'</p><details><summary>Damage rolls</summary>'+extra.rolls+'</details>':'')+'</details>';
-  return {content,ko:p.pp[i]&&(meta.priority??0)>=0?extra.ko||0:0};
+  return {content,ko:p.pp[i]&&(meta.priority??0)>=0?Math.min(extra.conditional ? .99 : 1,extra.ko||0):0};
  }
  function draw(){
   const a=team[mine],o=team[theirs];

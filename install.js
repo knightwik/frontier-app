@@ -1,3 +1,4 @@
+import v3 from './v3.js';
 import v2 from './v2.js';
 import legacy from './legacy.js';
 import pack from './pack.js';
@@ -6,12 +7,13 @@ const $=id=>document.getElementById(id);
 const files={};
 export const media=name=>files[name];
 export let build=pack.hash;
-const versions=[pack,v2,legacy];
-export const versionOf=id=>3-versions.findIndex(v=>v.hash===id);
-export const buildOf=n=>versions[3-n].hash;
-const key=v=>v===legacy?'pack':v===v2?'pack-v2':'pack-v3';
-export const modern=id=>id===pack.hash||id===v2.hash;
-export const latest=id=>id===pack.hash;
+const versions=[pack,v3,v2,legacy];
+export const versionOf=id=>4-versions.findIndex(v=>v.hash===id);
+export const buildOf=n=>versions[4-n].hash;
+const key=v=>v===legacy?'pack':v===v2?'pack-v2':v===v3?'pack-v3':'pack-v4';
+export const modern=id=>latest(id)||id===v2.hash;
+export const expanded=id=>id===pack.hash;
+export const latest=id=>expanded(id)||id===v3.hash;
 export async function readDex(){
  if(!files['dex.gz'])return {};
  return new Response(files['dex.gz'].stream().pipeThrough(new DecompressionStream('gzip'))).json();
@@ -35,7 +37,7 @@ export async function prepare(ready){
   const version=versions.find(v=>v.length===raw.byteLength)||pack;
   if(raw.byteLength!==version.length)throw Error('Choose the unmodified Frontier-Game.zip.');
   const digest=await crypto.subtle.digest('SHA-256',raw);
-  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==version.hash)throw Error('Wrong version. Choose Frontier-Game-v3.zip.');
+  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==version.hash)throw Error('Wrong version. Choose Frontier-Game-v4.zip.');
   if(save)await record(key(version),raw);
   if(files['names.json']&&versions.indexOf(version)>versions.findIndex(v=>v.hash===build)){ $('importBox').hidden=true;$('menu').hidden=false;await ready();return }
   build=version.hash;
@@ -61,7 +63,7 @@ export async function prepare(ready){
   finally{$('import').disabled=false}
  };
  try{
-  const data=await record('pack-v3')||await record('pack-v2')||await record('pack');
+  const data=await record('pack-v4')||await record('pack-v3')||await record('pack-v2')||await record('pack');
   if(data)await use(data,false);
  }catch(err){$('importStatus').textContent=err.message}
  finally{$('import').disabled=false}
