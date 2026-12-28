@@ -1,7 +1,7 @@
 import {record} from './store.js';
 const key='frontier-run';
 export const readRun=()=>record(key);
-export function autosave({emu,box,seed,boss,build,warn,pace}){
+export function autosave({emu,box,seed,boss,build,rule,warn,pace}){
  let queue=Promise.resolve(true),closed=false,timer,dirty=true,last=0,revision=0;
  const write=async()=>{
   if(closed)return true;
@@ -16,7 +16,7 @@ export function autosave({emu,box,seed,boss,build,warn,pace}){
    const now=box();
    if(now.getUint8(23)===3){await record(key,null);return true}
    if(now.getUint8(23)!==phase||now.getUint8(25))return false;
-   await record(key,{data,serial:now.getUint8(31),build,seed,boss,phase,round:now.getUint16(20,true),opponent:now.getUint8(22),saved:Date.now()});
+   await record(key,{data,serial:now.getUint8(31),build,rule,seed,boss,phase,round:now.getUint16(20,true),opponent:now.getUint8(22),saved:Date.now()});
    last=Date.now();dirty=revision!==rev;
    return true;
   }catch{warn('Could not save. Check available storage.');return false}

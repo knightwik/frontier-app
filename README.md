@@ -1,6 +1,6 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select the original Frontier-Game.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v2.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
 
@@ -11,3 +11,13 @@ Frontier keeps one automatic checkpoint per installation. Save & exit before clo
 Use a new frontier-shell version in sw.js for each release. Keep the IndexedDB name, Pages path, packed ROM, and mGBA version stable. Checkpoint compatibility depends on the emulator core and ROM. Keep the import ZIP private. pack.js contains only the length, checksum and byte offsets for this exact package. The importer does not extract arbitrary ZIP entries. Test offline resume and reward restoration before release.
 
 The emulator and calculator notices are in vendor/licenses.txt. This is an unofficial fan project.
+
+## Version 2
+
+Keep the installed icon. Check update → Apply update → Import v2. Import the private game ZIP once from Files. The original archive remains in the pack record so an existing run can finish on its original engine. New games use pack-v2. Resume reads the saved build and mechanic. Clearing website data loses both archives and the checkpoint.
+
+Red and Cynthia share modern rules. Pick Classic, Mega Evolution, Dynamax or Terastallization before a new run. A compatible move screen offers the mechanic button. Start also toggles it. Mega teams include a stone holder. Use the same seed and mode to recreate a team. Rentals cover generations 1–9 with a minimum base stat total and attack quality checks.
+
+Touch mode supports tapping battle actions, moves, party slots and switch options. Swipe for directions on other screens. Buttons restores the pad. Team pauses play. Tap a move for details, or the ability and item for descriptions and stats. Damage, speed order and KO chances are planning estimates. Conditional effects, multi-hit counts and switch-ins can differ in the ROM.
+
+For maintainers, the ROM-to-web mailbox extends the v1 prefix after byte 2873. Keep the v1 import manifest in legacy.js. Never change a published pack in place. The next ROM release needs a separate store key and manifest. Keep the public repo limited to the launcher, emulator and calculator. The Windows project has the private build notes.

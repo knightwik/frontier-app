@@ -1,5 +1,7 @@
 import {autosave,readRun,restoreRun} from './runs.js';
-import {media,readRom,build,prepare} from './install.js';
+import {controls} from './touch.js';
+let v2=false,activeBuild,rule=0,dex={},loaded;
+import {media,readRom,build,prepare,modern,readDex} from './install.js';
 import './offline.js';
 let saver=null,starting=false,closing=false;
 import {Nostalgist} from './vendor/nostalgist.js';
@@ -33,9 +35,10 @@ async function get(path){
 }
 async function load(){
  const [js,wasm]=await Promise.all(['vendor/mgba_libretro.js','vendor/mgba_libretro.wasm'].map(get));
- const bytes=await readRom(),index=locate(bytes,tag('ROM'));
+ const bytes=await readRom(activeBuild),index=locate(bytes,tag('ROM'));
  if(index<0)throw Error('Missing Frontier ROM configuration');
  names=media('names.json');
+ dex=await readDex();
  return {bytes,index,js:await js.blob(),wasm:await wasm.blob()};
 }
 function setRate(n){
@@ -54,21 +57,28 @@ function find(){
 }
 async function menu(){
  const save=await readRun();
+ $('rule').hidden=!modern(build);
+ $('rule').value=localStorage.frontierRule||'0';
+ $('rule').onchange=()=>localStorage.frontierRule=$('rule').value;
+ $('practice').onclick=()=>{$('random').click();boot(false)};
  $('resume').hidden=!save;
  $('resume').textContent=save?'Resume · '+bosses[save.opponent]+' · Round '+save.round+(save.phase===2?' · Rewards':''):'';
  $('go').textContent=save?'New Frontier':'Start Frontier';
- $('resume').onclick=()=>{if(save.build!==build)return say('This save requires its original game ZIP.');choose(save.boss);$('seed').value=save.seed;boot(true,save)};
+ $('resume').onclick=()=>{choose(save.boss);$('seed').value=save.seed;boot(true,save)};
  $('go').onclick=()=>{if(!save||confirm('Replace your saved Frontier run?'))boot(true)};
 }
 async function boot(frontier,save){
  if(starting||emu)return;
  seed=Number($('seed').value);
  if(!Number.isInteger(seed)||seed<=0||seed>4294967295)return say('Enter a seed between 1 and 4294967295.');
+ activeBuild=save?.build||build;v2=modern(activeBuild);
+ rule=v2?(save?.rule??Number($('rule').value)):0;
+ if(loaded!==activeBuild||!dex.species){files=null;loaded=activeBuild}
  starting=true;$('update').hidden=true;$('pad').inert=true;$('team').disabled=true;$('game').classList.remove('ended');theme(boss);$('menu').hidden=true;$('game').hidden=false;$('shop').hidden=true;$('pad').hidden=false;
  $('exit').disabled=true;say('Loading Emerald…');document.body.classList.add('playing');
  try{
   const f=await (files??=load()),rom=f.bytes,cfg=new DataView(rom.buffer,f.index);
-  cfg.setUint32(16,seed,true);cfg.setUint8(20,boss);cfg.setUint8(21,Number(frontier));
+  cfg.setUint32(16,seed,true);cfg.setUint8(20,boss);cfg.setUint8(21,Number(frontier));if(v2)cfg.setUint8(22,rule);
   const canvas=document.createElement('canvas');$('screen').replaceChildren(canvas);
   emu=await Nostalgist.launch({core:'mgba',element:canvas,size:{width:720,height:480},rom:{fileName:'frontier.gba',fileContent:new Blob([rom])},
     emscriptenModule:{noExitRuntime:true},resolveCoreJs:()=>f.js,resolveCoreWasm:()=>f.wasm,
@@ -80,7 +90,7 @@ async function boot(frontier,save){
    await new Promise(r=>setTimeout(r,40));
   }
   if(save)await restoreRun({emu,box,save});
-  if(frontier)saver=autosave({emu,box,seed,boss,build,warn:say,pace});
+  if(frontier)saver=autosave({emu,box,seed,boss,build:activeBuild,rule,warn:say,pace});
   $('exit').textContent=frontier?'Save & exit':'Menu';
   starting=false;poll();tick=setInterval(poll,180);$('exit').disabled=false;$('pad').inert=false;$('team').disabled=false;
  }catch(e){files=null;starting=false;await stop(true);say(e.message);console.error(e)}
@@ -104,9 +114,11 @@ async function stop(failed=false){
  document.body.classList.remove('playing');$('update').hidden=false;await menu();closing=false;$('menu').hidden=false;$('game').hidden=true;$('round').textContent='';say('');
 }
 $('exit').onclick=()=>stop();
+const updateControls=controls(()=>({emu,box,v2,phase,saver}));
 function poll(){
  if(!find())return;
  const b=box(),p=b.getUint8(23),r=b.getUint16(20,true);
+ updateControls();
  if(p===phase&&r===round)return;
  if(p!==1)track.pause();
  else if(round!==0&&round!==r)theme(b.getUint8(22));
@@ -115,7 +127,14 @@ function poll(){
  $('shop').hidden=p===1;$('pad').hidden=p!==1;document.body.classList.toggle('playing',p===1);
  if(saver){if(p===3)$('exit').textContent='Menu';saver.flush()}
  if(p===2){member=offer=0;mode='swap';rewards();$('shop').scrollIntoView()}
- else if(p!==1){$('shop').innerHTML='<h2>'+({3:'Defeat',4:'Victory',5:'Team unavailable'}[p]||'Battle ended')+'</h2><button class="wide primary">Back to menu</button>';$('shop').querySelector('button').onclick=()=>stop()}
+ else if(p!==1){$('shop').innerHTML='<h2>'+({3:'Defeat',4:'Victory',5:'Team unavailable'}[p]||'Battle ended')+'</h2><button class="wide primary">Back to menu</button>';$('shop').innerHTML+='<div class="tabs"><button id="retry">Retry</button><button id="another">Random team</button><button id="today">Daily</button></div>';
+ $('shop').querySelector('button').onclick=()=>stop();
+ for(const key of ['retry','another','today'])$(key).onclick=async()=>{
+  const run=!!saver;await stop();if(emu)return;
+  if(key==='today')return $('daily').click();
+  if(key==='another')$('random').click();
+  $('rule').value=rule;boot(run);
+ }}
 }
 for(const el of document.querySelectorAll('[data-key]')){
  const key=el.dataset.key;
@@ -139,7 +158,7 @@ $('mute').onclick=()=>{muted=!muted;sound()};$('volume').oninput=()=>{muted=fals
 let member=0,offer=0,mode='swap',busy=false;
 function readSlot(i){
  const b=box(),base=32+i*28,word=k=>b.getUint16(base+k,true);
- return {name:names.species[word(0)],moves:[0,1,2,3].map(j=>word(8+2*j)),item:names.items[word(6)],ev:stats.map((_,j)=>b.getUint8(base+16+j)),iv:stats.map((_,j)=>b.getUint8(base+22+j))};
+ return {id:word(0),itemId:word(6),name:dex.species?.[word(0)]?.name||names.species[word(0)],moves:[0,1,2,3].map(j=>word(8+2*j)),item:names.items[word(6)],ev:stats.map((_,j)=>b.getUint8(base+16+j)),iv:stats.map((_,j)=>b.getUint8(base+22+j))};
 }
 async function send(cmd,arg=0,value=0){
  if(busy||phase!==2)return false;
@@ -161,11 +180,11 @@ async function send(cmd,arg=0,value=0){
 }
 const button=(id,text,on=false,off=false)=>'<button data-shop="'+id+'" aria-pressed="'+on+'" '+(off?'disabled':'')+'>'+text+'</button>';
 const select=(id,pairs)=>'<select id="'+id+'">'+pairs.map(([k,x])=>'<option value="'+k+'">'+x+'</option>').join('')+'</select>';
-const moveName=id=>names.moves[id]||'Move '+id;
+const moveName=id=>dex.moves?.[id]?.name||names.moves[id]||'Move '+id;
 const summary=m=>'<p><b>'+m.name+'</b> · '+(m.item||'No item')+'<small>'+m.moves.map(moveName).join(' · ')+'</small></p>';
 async function rewards(){
  const b=box(),points=b.getUint8(24);
- const grid=(start,key,chosen)=>'<div class="grid">'+stats.map((_,i)=>{const m=readSlot(i+start);return button(key+i,m.name||'Taken',i===chosen,!m.name)}).join('')+'</div>';
+ const grid=(start,key,chosen)=>'<div class="grid">'+stats.map((_,i)=>{const m=readSlot(i+start);const art=dex.species?.[m.id]?.art?.[0];return button(key+i,(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+(m.name||'Taken'),i===chosen,!m.name)}).join('')+'</div>';
  const m=readSlot(member);
  let controls='';
  if(points&&mode==='swap'){
@@ -204,12 +223,12 @@ if(window.AudioContext)window.AudioContext=class extends window.AudioContext{
 
 import {teamPanel} from './panel.js';
 $('team').onclick=async()=>{
- if(!emu||phase!==1||box().getUint8(25))return;
+ if(!emu||phase!==1||box().getUint8(25)||closing||starting)return;
  box().setUint8(25,7);
  for(let n=0;n<60;n++){
   await new Promise(r=>setTimeout(r,20));
   if(!emu||phase!==1)return;
-  if(!box().getUint8(25)){await saver?.flush();if(emu&&!closing&&phase===1)teamPanel({box,readSlot,pace,names,moveName,say});return}
+  if(!box().getUint8(25)){await saver?.flush();if(emu&&!closing&&phase===1&&!document.querySelector('dialog').open)teamPanel({box,readSlot,pace,names,moveName,say,dex,v2,rule});return}
  }
  if(emu&&box().getUint8(25)===7)box().setUint8(25,0);
  say('Try Team again after this screen.');

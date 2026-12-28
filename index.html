@@ -28,19 +28,45 @@ main{padding-bottom:max(20px,env(safe-area-inset-bottom));padding-inline:max(12p
  body.playing #pad>div:nth-child(3){bottom:164px}
  body.playing main{padding:0}
 }
+#screen,#screen canvas{touch-action:none}
+#tools{margin-top:6px}#tools button{flex:1;padding-inline:6px}
+.ended #tools,.touch #pad>div:first-child{display:none}
+.touch #pad{display:flex;justify-content:space-between}
+.touch .ab{flex:1}#pad .ab button:first-child{transform:none}
+#speed2[aria-pressed=true],#speed4[aria-pressed=true]{background:#504c59;color:#cbc7d4;border-color:#827c90}
+#match{padding:9px;clear:both}#match img,.grid img{width:46px;height:46px;display:block;margin:-5px auto;pointer-events:none}
+#match button{overflow-wrap:anywhere}#match details{font-size:13px}
+#match summary{list-style:none}#match summary:after{content:'＋';float:right;color:#cab1ff}#match details[open] summary:after{content:'−'}
+#match .duo{font-size:14px}#match .duo>div{overflow-wrap:anywhere}
+@media(orientation:landscape) and (max-height:520px){
+ body.playing #tools{position:fixed;top:50px;right:max(5px,env(safe-area-inset-right));width:84px;display:grid;gap:4px}
+ body.playing #tools button{font-size:12px;min-height:39px}
+ body.playing #pad .ab{transform:none;flex:none;margin-left:auto}
+ body.touch.playing #pad .ab{position:absolute;left:0;bottom:0;display:flex;flex-direction:column-reverse}
+ body.playing.touch.idle :is(#controls,#pad,#tools) button{opacity:.5}
+ body.playing #controls #exit{font-size:11px}
+ body.playing #screen{width:min(100vw,149dvh);height:auto}
+}
+@media(orientation:portrait){.touch #pad>div:nth-child(3){min-width:46%}#pad>div:nth-child(3) button:nth-child(2){min-width:56px}}
+#match summary{position:relative;padding-right:14px}
+#match summary:after{position:absolute;right:0;top:5px}
+#match .grid button[aria-pressed=true]{box-shadow:inset 0 0 0 1px #ccb8fc}
+#pad>div:nth-child(3){gap:4px}
+@media(orientation:landscape) and (max-height:520px){body.playing #pad>div:nth-child(3) button{padding:0 2px}body.playing #pad>div:nth-child(3) button:nth-child(2){min-width:47px}}
 </style></head><body>
 <main><header><b><i>◆</i> Frontier</b><div><button id="mute">Mute</button><input type="range" id="volume" aria-label="Volume" max="100" value="30"></div></header><button id="update">Check update</button>
 <section id="importBox"><div class="tag">First launch</div><h1>Import game</h1>
-<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game.zip from Files. Leave it zipped.</p>
+<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v2.zip from Files. Leave it zipped.</p>
 <label class="primary" id="choose">Choose ZIP<input type="file" id="import" accept=".zip,application/zip,application/x-zip-compressed" disabled></label>
-<p id="importStatus" role="status">The game and your saved run stay on this device.</p></section>
-<div id="menu" hidden><button id="resume" hidden class="primary wide"></button>
+<button hidden id="cancelImport">Cancel</button><p id="importStatus" role="status">The game and your saved run stay on this device.</p></section>
+<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v2 · All nine generations</button><button id="resume" hidden class="primary wide"></button>
 <section class="hero"><div class="tag">Emerald Expansion</div><h1 id="title">Red</h1><small>Lv. 100 · Singles</small><img id="portrait"  alt=""></section>
 <div class="tabs"><button id="red" aria-pressed="true">Red</button><button id="cynthia" aria-pressed="false">Cynthia</button></div>
 <section><div class="row"><label for="seed">Seed</label><input id="seed" inputmode="numeric" maxlength="10"><button id="random">Random</button></div>
-<button class="wide primary" id="go">Start Frontier</button><div class="tabs"><button id="single">Single battle</button><button id="daily">Daily battle</button></div></section></div>
+<select aria-label="Battle mechanic" id="rule"><option value="0">Classic</option><option value="1">Mega Evolution</option><option value="2">Dynamax</option><option value="3">Terastallization</option></select>
+<button class="wide primary" id="go">Start Frontier</button><div class="tabs"><button id="single">Single battle</button><button id="daily">Daily battle</button><button id="practice">Random battle</button></div></section></div>
 <div id="game" hidden><div id="screen"></div><div id="controls" class="row"><span id="round"></span><button id="speed2">2×</button><button id="speed4">4×</button><button id="team">Team</button><button id="exit">Menu</button></div>
-<section id="pad"><div><span></span><button data-key="up">▲</button><span></span><button data-key="left">◀</button><span></span><button data-key="right">▶</button><span></span><button data-key="down">▼</button></div><div class="ab"><button data-key="b">B</button><button class="primary" data-key="a">A</button></div><div style="display:flex"><button data-key="l">L</button><button data-key="start">Start</button><button data-key="r">R</button></div><button id="copy">Copy seed</button></section>
+<div class="row" id="tools"><button id="touch" title="Tap a menu choice or swipe to move">Touch</button><button id="special" hidden></button><button id="full">Fullscreen</button><button id="copy">Seed</button></div><section id="pad"><div><span></span><button data-key="up">▲</button><span></span><button data-key="left">◀</button><span></span><button data-key="right">▶</button><span></span><button data-key="down">▼</button></div><div class="ab"><button data-key="b">B</button><button class="primary" data-key="a">A</button></div><div style="display:flex"><button data-key="l">L</button><button data-key="start">Start</button><button data-key="r">R</button></div></section>
 <section id="shop" hidden></section></div><p id="message" role="status"></p><footer>mGBA · Emerald Expansion 1.18.0 · <span id="offline">Preparing offline files…</span></footer></main><dialog><button id="close">Close</button><section id="match"></section></dialog>
 <script type="module" src="play.js"></script></body></html>
 
