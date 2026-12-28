@@ -1,0 +1,21 @@
+Frontier third-party software
+
+Unofficial fan project. Import your compatible game separately.
+No game ROM, music or trainer art is hosted here.
+
+mGBA libretro core (vendor/mgba_libretro.js, vendor/mgba_libretro.wasm)
+  mGBA by Vicki Pfau and contributors, Mozilla Public License 2.0:
+  https://github.com/mgba-emu/mgba
+  Built for the browser as part of RetroArch (GNU GPL v3):
+  https://github.com/libretro/RetroArch
+  Build used: https://github.com/arianrhodsandlot/retroarch-emscripten-build
+  (release v1.22.2). Source code for these binaries is available at the links
+  above.
+
+Nostalgist.js (vendor/nostalgist.js)
+  MIT License, see vendor/nostalgist.LICENSE.txt
+  https://github.com/arianrhodsandlot/nostalgist
+
+Pokemon Showdown damage calculator (@smogon/calc 0.12.0)
+  MIT License, see vendor/damage-calc.LICENSE.txt
+  https://github.com/smogon/damage-calc

@@ -1,0 +1,14 @@
+*.gba
+*.gz
+*.nds
+*.sav
+*.zip
+*.m4a
+*.mp3
+*.wav
+*.state
+*.json
+local/
+private/
+node_modules/
+

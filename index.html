@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="icon-192.png"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><meta name="theme-color" content="#12101c"><meta name="apple-mobile-web-app-capable" content="yes"><title>Frontier · Emerald</title>
+<link rel="stylesheet" href="style.css">
+<style>
+main{max-width:640px;margin:auto}#screen{overflow:hidden;aspect-ratio:3/2;border-radius:14px;background:#090811}canvas{display:block;width:100%!important;height:100%!important;image-rendering:pixelated}#pad{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;touch-action:none;user-select:none;-webkit-user-select:none}#pad div{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}#pad button{min-height:50px;padding:0;touch-action:none}#pad button:active{background:#b8a5ff;color:#171322}#pad .ab{grid-template-columns:1fr 1fr}#pad .ab button{border-radius:40px;font-size:20px;height:64px}#pad .ab button:first-child{transform:translateY(18px)}[hidden]{display:none!important}.grid button{padding:8px 2px;font-size:13px}#message{min-height:22px}#round{font-size:14px;color:#d6fa95}#menu .hero>img{image-rendering:pixelated}.row{flex-wrap:wrap}#seed{width:125px}select{max-width:100%}#controls{margin-top:10px}#controls button{flex:1}#shop{scroll-margin-top:12px}
+@media(orientation:landscape) and (max-height:520px){body.playing main{max-width:none}body.playing header,body.playing #message,body.playing footer{display:none}body.playing #screen{height:99dvh;margin:auto;width:auto}body.playing #pad{position:fixed;inset:auto 10px 10px;display:flex;justify-content:space-between;opacity:.7}#pad button{min-width:44px}body.playing #controls{position:fixed;top:0;right:4px;max-width:95px;opacity:.8}#round{display:none}}
+#game.ended #screen,#game.ended #team,#game.ended #speed2,#game.ended #speed4{position:absolute;visibility:hidden;pointer-events:none;width:1px!important;height:1px!important}
+#pad>div:nth-child(3) button{flex:1;padding:0 5px;font-size:14px}
+#match p{margin-top:8px}#match .duo{margin:8px 0}#match{margin-top:48px}
+@media(orientation:landscape) and (max-height:520px){body.playing #pad>button,body.playing #pad>div:nth-child(3){display:none}body.playing #controls{top:0;right:5px;width:100%;gap:2px;margin:0;max-width:none;justify-content:center;pointer-events:none}body.playing #controls button{pointer-events:auto;max-width:75px;min-height:34px;padding:6px}}
+html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input{-webkit-user-select:text;user-select:text}input,select{font-size:16px}
+#choose{position:relative;display:block;text-align:center;padding:14px;border-radius:13px;font-weight:bold;overflow:hidden}#import{position:absolute;inset:0;opacity:0;width:100%;height:100%}
+#update{display:block;margin:0 0 10px auto;background:none;font-size:13px;color:#cbc0ed}
+main{padding-bottom:max(20px,env(safe-area-inset-bottom));padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+#resume{margin-bottom:12px}#pad button{touch-action:none}
+@media(orientation:landscape) and (max-height:520px){body.playing #pad{left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));pointer-events:none}body.playing #pad button{pointer-events:auto}body.playing #controls button{max-width:100px}}
+#importBox {padding:22px 18px}#importBox h1{margin:10px 0}#importBox p{line-height:1.5;margin:14px 0;color:#ddd8ed}
+#importBox #importStatus{font-size:13px;margin-bottom:0}
+#update{min-height:36px;margin-top:-7px}
+#controls{gap:4px}#controls button{padding:8px 6px;font-size:14px}
+@media (max-width:390px){#round{width:100%;text-align:center}header input{width:75px}}
+@media (orientation:landscape) and (max-height:520px){body.playing #controls{display:grid;grid-template-columns:repeat(2,60px) 1fr repeat(2,60px);padding:0 max(4px,env(safe-area-inset-right)) 0 max(4px,env(safe-area-inset-left))}body.playing #team{grid-column:4}body.playing #exit{grid-column:5}body.playing #pad>div:nth-child(3){display:flex;position:absolute;bottom:166px;left:0;opacity:.8}body.playing #pad>div:nth-child(3) button{min-height:36px}}
+</style></head><body>
+<main><header><b><i>◆</i> Frontier</b><div><button id="mute">Mute</button><input type="range" id="volume" aria-label="Volume" max="100" value="30"></div></header><button id="update">Check update</button>
+<section id="importBox"><div class="tag">First launch</div><h1>Import game</h1>
+<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game.zip from Files. Leave it zipped.</p>
+<label class="primary" id="choose">Choose ZIP<input type="file" id="import" accept=".zip,application/zip,application/x-zip-compressed" disabled></label>
+<p id="importStatus" role="status">The game and your saved run stay on this device.</p></section>
+<div id="menu" hidden><button id="resume" hidden class="primary wide"></button>
+<section class="hero"><div class="tag">Emerald Expansion</div><h1 id="title">Red</h1><small>Lv. 100 · Singles</small><img id="portrait"  alt=""></section>
+<div class="tabs"><button id="red" aria-pressed="true">Red</button><button id="cynthia" aria-pressed="false">Cynthia</button></div>
+<section><div class="row"><label for="seed">Seed</label><input id="seed" inputmode="numeric" maxlength="10"><button id="random">Random</button></div>
+<button class="wide primary" id="go">Start Frontier</button><div class="tabs"><button id="single">Single battle</button><button id="daily">Daily battle</button></div></section></div>
+<div id="game" hidden><div id="screen"></div><div id="controls" class="row"><span id="round"></span><button id="speed2">2×</button><button id="speed4">4×</button><button id="team">Team</button><button id="exit">Menu</button></div>
+<section id="pad"><div><span></span><button data-key="up">▲</button><span></span><button data-key="left">◀</button><span></span><button data-key="right">▶</button><span></span><button data-key="down">▼</button></div><div class="ab"><button data-key="b">B</button><button class="primary" data-key="a">A</button></div><div style="display:flex"><button data-key="l">L</button><button data-key="start">Start</button><button data-key="r">R</button></div><button id="copy">Copy seed</button></section>
+<section id="shop" hidden></section></div><p id="message" role="status"></p><footer>mGBA · Emerald Expansion 1.18.0 · <span id="offline">Preparing offline files…</span></footer></main><dialog><button id="close">Close</button><section id="match"></section></dialog>
+<script type="module" src="play.js"></script></body></html>
+
