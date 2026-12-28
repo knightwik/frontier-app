@@ -20,6 +20,14 @@ main{padding-bottom:max(20px,env(safe-area-inset-bottom));padding-inline:max(12p
 #controls{gap:4px}#controls button{padding:8px 6px;font-size:14px}
 @media (max-width:390px){#round{width:100%;text-align:center}header input{width:75px}}
 @media (orientation:landscape) and (max-height:520px){body.playing #controls{display:grid;grid-template-columns:repeat(2,60px) 1fr repeat(2,60px);padding:0 max(4px,env(safe-area-inset-right)) 0 max(4px,env(safe-area-inset-left))}body.playing #team{grid-column:4}body.playing #exit{grid-column:5}body.playing #pad>div:nth-child(3){display:flex;position:absolute;bottom:166px;left:0;opacity:.8}body.playing #pad>div:nth-child(3) button{min-height:36px}}
+@media(orientation:landscape) and (max-height:520px){
+ body.playing #pad{background:transparent;border:0;box-shadow:none;padding:0;margin:0;opacity:.93}
+ body.playing #pad .ab{gap:6px;transform:translateY(12px)}
+ body.playing #pad .ab button{width:clamp(48px,6.6vw,68px);height:clamp(48px,6.6vw,68px)}
+ body.playing #controls button{min-height:44px;font-size:13px}
+ body.playing #pad>div:nth-child(3){bottom:164px}
+ body.playing main{padding:0}
+}
 </style></head><body>
 <main><header><b><i>◆</i> Frontier</b><div><button id="mute">Mute</button><input type="range" id="volume" aria-label="Volume" max="100" value="30"></div></header><button id="update">Check update</button>
 <section id="importBox"><div class="tag">First launch</div><h1>Import game</h1>
