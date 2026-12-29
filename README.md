@@ -1,8 +1,16 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v12.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v13.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
+
+## v13 · Checkpoint 15
+
+Use Check update → Apply update → Import v13 and choose `Frontier-Game-v13.zip`. Existing runs keep their original ROM (`v14.js` preserved for v12 saves).
+
+- **Boss Defeat Speeches & Shop Transition Fade:** All 153 bosses now deliver authentic in-battle defeat speeches when beaten (sliding back in and waiting for A, just like the main-series games), followed by a smooth fade into the Rewards Shop.
+- **Black & White · Dreamyard Shop Music:** Extracted `SEQ_BGM_D_01` (Dreamyard) from Pokémon Black & White with a seamless loop as the new default Rewards Shop theme, while keeping the live shop music picker with all 14 Frontier/facility themes + Silent.
+- **Wider Desktop UI, Larger Team Cards & Color-Coded Speed Pills:** Expanded the desktop docked viewport and widened the Teams side panel with larger Pokémon boxes (`52–58px` sprites), replaced tiny speed arrows with color-coded `▲ Fast` / `▼ Slow` / `= Tie` pills, replaced the Mute button text with the live song title (`♪ <Song Name>` / `🔇 <Song Name>`), removed strikethrough from dead opponents while keeping dimmed sorting, excluded delayed moves (`Future Sight`, `Doom Desire`) from top KO flags, and factored natural critical hit probability into every move's KO%.
 
 ## v12 · Checkpoint 14
 

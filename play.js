@@ -28,6 +28,7 @@ function decode(url){
  return pending.get(url);
 }
 const SHOP_TRACKS=[
+ ['enc_Bw1077','Black & White · Dreamyard'],
  ['enc_Gb465','Emerald · Battle Tower'],
  ['enc_Gb469','Emerald · Battle Factory'],
  ['enc_Gb467','Emerald · Battle Dome'],
@@ -43,10 +44,54 @@ const SHOP_TRACKS=[
  ['enc_Pl1195','Platinum · Battle Factory'],
  ['off','Silent'],
 ];
+const TRACK_TITLES={
+ He1124:'Champion Red / Lance',Gb511:'Champion Blue',Gb509:'Kanto Trainer',Gb508:'Kanto Gym Leader',
+ Gb478:'Champion Steven / Wallace',Gb482:'Hoenn Elite Four',Gb477:'Hoenn Gym Leader',
+ Gb483:'Team Aqua / Magma Leader',Gb476:'Wally Battle',Gb481:'Hoenn Rival',Gb471:'Hoenn Frontier Brain',
+ Pl1122:'Champion Cynthia',Pl1136:'Sinnoh Elite Four',Pl1117:'Sinnoh Gym Leader',
+ Pl1120:'Team Galactic Boss Cyrus',Pl1134:'Galactic Commander',Pl1124:'Rival Barry',
+ Pl1119:'Sinnoh Trainer',Pl1137:'Sinnoh Frontier Brain',
+ He1119:'Johto Rival Silver',He1118:'Johto Gym Leader',He1127:'Kanto Gym Leader (HGSS)',
+ He1117:'Johto Trainer',He1120:'Team Rocket Executive',
+ Bl1136:'Champion Alder',Bl1260:'Champion Iris',Bl1135:'Unova Elite Four',Bl1132:'Unova Gym Leader',
+ Bl1259:'Team Plasma Ghetsis',Bl1258:'Scientist Colress',Bl1262:'Unova Rival Hugh',
+ Bw1138:'Decisive Battle! N',Bl1130:'Unova Trainer',
+ Xchamp:'Champion Diantha',Xshitenno:'Kalos Elite Four',Xgymleader:'Kalos Gym Leader',
+ Xflare_boss:'Team Flare Lysandre',Xrival:'Kalos Rival',
+ Schamp:'Alola Champion',Sfriend:'Rival Hau',Srival:'Rival Gladion',Sscullboss:'Team Skull Guzma',
+ Sscullelite:'Team Skull Admin',Smotherbeast:'Lusamine Battle',Sshitenno:'Alola Elite Four',
+ Sgiver:'Island Kahuna',Strainer:'Alola Trainer',Sether:'Aether Foundation',
+ enc_Bw1077:'Black & White · Dreamyard',
+ enc_Gb507:'Indigo Plateau',enc_Gb487:'Kanto Gym',enc_Gb486:'Indigo League',enc_Gb513:'Oak’s Lab',enc_Gb518:'Agatha’s Chamber',
+ enc_Gb386:'Meteor Falls',enc_Gb429:'Hoenn League',enc_Gb364:'Hoenn Gym',enc_Gb406:'Seafloor Cavern',enc_Gb430:'Magma Hideout',enc_Gb408:'Lilycove City',
+ enc_Gb465:'Emerald · Battle Tower',enc_Gb467:'Emerald · Battle Dome',enc_Gb463:'Emerald · Battle Palace',enc_Gb458:'Emerald · Battle Arena',enc_Gb469:'Emerald · Battle Factory',enc_Gb468:'Emerald · Battle Pike',enc_Gb462:'Emerald · Battle Pyramid',
+ enc_Pl1076:'Sinnoh League',enc_Pl1087:'Sinnoh Gym',enc_Pl1190:'Distortion World',enc_Pl1072:'Spear Pillar',enc_Pl1094:'Galactic HQ',enc_Pl1020:'Survival Area',enc_Pl1088:'Sandgem Lab',
+ enc_Pl1092:'Platinum · Battle Tower',enc_Pl1195:'Platinum · Battle Factory',enc_Pl1191:'Platinum · Battle Arcade',enc_Pl1193:'Platinum · Battle Castle',enc_Pl1192:'Platinum · Battle Hall',
+ enc_He1085:'Johto League',enc_He1065:'Johto Gym',enc_He1084:'Johto Victory Road',enc_He1018:'New Bark Town',enc_He1094:'Goldenrod Radio Tower',enc_He1079:'Team Rocket HQ',
+ enc_Bl1072:'Unova League',enc_Bw1062:'Unova Gym',enc_Bl1062:'Aspertia Gym',enc_Bl1100:'Virbank Gym',enc_Bl1063:'Driftveil Gym',enc_Bl1220:'Mistralton Gym',enc_Bl1222:'Opelucid Gym',enc_Bl1221:'Humilau Gym',enc_Bl1098:'Castelia Gym',enc_Bl1096:'Nimbasa Gym',
+ enc_Bl1074:'N’s Castle',enc_Bw1070:'Team Plasma Castle',enc_Bl1194:'Plasma Frigate',enc_Bl1081:'Unova Victory Road',enc_Bl1084:'Black Tower',enc_Bw1067:'Battle Subway',enc_Bl1067:'Black 2 · Battle Subway',
+ enc_Xpokemon_league:'Kalos League',enc_Xgym:'Kalos Gym',enc_Xajito:'Team Flare HQ',enc_Xd_champroad:'Kalos Victory Road',enc_Xbattle_house:'Kalos · Battle Maison',
+ enc_Sleague02:'Alola League',enc_Schamproad:'Mount Lanakila',enc_Sbase:'Shady House',enc_Shole:'Ultra Space',enc_Smegafloat02:'Aether Paradise',
+ enc_Sc05:'Malie City',enc_Scanyon:'Vast Poni Canyon',enc_Sc01:'Hau’oli City',enc_Sc03:'Konikoni City',enc_Scroyal:'Royal Avenue',enc_Sislandfes:'Lush Jungle',enc_Sr_06:'Poni Gauntlet',enc_Sc02:'Heahea City',
+ enc_Gb527:'Rival Encounter',enc_Gb495:'Team Rocket Encounter',enc_Gb554:'Kanto Encounter',
+ enc_Gb454:'Hoenn Champion Encounter',enc_Gb450:'Hoenn Elite Four Encounter',enc_Gb419:'Team Aqua Encounter',enc_Gb441:'Team Magma Encounter',enc_Gb415:'May Encounter',enc_Gb421:'Brendan Encounter',enc_Gb416:'Hoenn Encounter',
+ enc_Pl1114:'Cynthia’s Piano',enc_Pl1113:'Sinnoh Elite Four Encounter',enc_Pl1199:'Frontier Brain Encounter',enc_Pl1103:'Team Galactic Encounter',enc_Pl1109:'Sinnoh Encounter',
+ enc_He1112:'Team Rocket Encounter',enc_He1109:'Johto Rival Encounter',enc_He1108:'Johto Encounter',enc_He1107:'Johto Gym Encounter',
+ enc_Bl1127:'Team Plasma Encounter',enc_Bl1120:'Unova Elite Four Encounter',enc_Bl1118:'Unova Encounter',
+ enc_Xe_champ:'Diantha Encounter',enc_Xe_flare:'Team Flare Encounter',enc_Xeye_06:'Kalos Encounter',
+ enc_Sleague01:'Alola League Encounter',enc_Seye03:'Team Skull Encounter',enc_Seye04:'Aether Encounter',enc_Seye01:'Alola Encounter',
+};
+let currentSong='',shopFadeTimer=null;
 function shopTrackKey(){
  const saved=localStorage.frontierShopTrack;
  if(saved&&SHOP_TRACKS.some(([k])=>k===saved))return saved;
- return 'enc_Gb465';
+ return 'enc_Bw1077';
+}
+function trackLabel(key,id,kind){
+ if(key&&TRACK_TITLES[key])return TRACK_TITLES[key];
+ if(kind==='shop')return 'Rewards Shop';
+ const nm=bosses[id]||'Frontier';
+ return kind==='room'?nm+' · Arena':kind==='encounter'?nm+' · Encounter':'VS '+nm;
 }
 function cue(id,kind){
  const sheet=media('audio.json');
@@ -54,15 +99,18 @@ function cue(id,kind){
  if(kind==='shop'){
   const key=shopTrackKey();
   if(key==='off')return null;
-  const meta=sheet.roomTracks?.[key]||sheet.roomTracks?.enc_Gb465||sheet.roomTracks?.enc_Pl1195;
-  const resolved=sheet.roomTracks?.[key]?key:sheet.roomTracks?.enc_Gb465?'enc_Gb465':'enc_Pl1195';
-  return meta?{url:media(resolved+'.m4a'),meta}:undefined;
+  const pick=sheet.shopTracks?.[key]?[key,sheet.shopTracks[key]]:
+   sheet.roomTracks?.[key]?[key,sheet.roomTracks[key]]:
+   sheet.shopTracks?.enc_Bw1077?['enc_Bw1077',sheet.shopTracks.enc_Bw1077]:
+   sheet.roomTracks?.enc_Gb465?['enc_Gb465',sheet.roomTracks.enc_Gb465]:
+   sheet.roomTracks?.enc_Pl1195?['enc_Pl1195',sheet.roomTracks.enc_Pl1195]:null;
+  return pick?{url:media(pick[0]+'.m4a'),meta:pick[1],title:trackLabel(pick[0],id,kind)}:undefined;
  }
  const [keys,tracks]=kind==='room'?[sheet.rooms,sheet.roomTracks]:
   kind==='encounter'?[sheet.encounters,sheet.encTracks]:[sheet.bosses,sheet.tracks];
  const key=keys?.[id],meta=tracks?.[key];
  if(!meta)return;
- return {url:media(key+'.m4a'),meta};
+ return {url:media(key+'.m4a'),meta,title:trackLabel(key,id,kind)};
 }
 function warm(id,kind){
  const next=cue(id,kind);
@@ -85,7 +133,7 @@ function release(old,at){
  old.node.stop(at+.035);
 }
 function stopMusic(){
- sequence++;pending.clear();playingURL=null;track.pause();
+ sequence++;pending.clear();playingURL=null;currentSong='';sound();track.pause();
  if(source)release(source,music.currentTime);
  source=null;
 }
@@ -96,6 +144,7 @@ async function theme(id,kind='battle'){
  if(!next&&kind!=='battle')return;
  if(!next&&id>1)return;
  const url=next?.url||media((id?'champion':'summit')+'.m4a');
+ const title=next?.title||(id?'Champion Cynthia':'Mt. Silver · Red');
  if(!url||url===playingURL)return;
  const token=++sequence;
  if(AudioEngine){
@@ -120,7 +169,7 @@ async function theme(id,kind='battle'){
    const now=music.currentTime;
    gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(1,now+.006);
    node.start(now);release(source,now);
-   source={node,gain};playingURL=url;track.pause();return;
+   source={node,gain};playingURL=url;currentSong=title;sound();track.pause();return;
   }catch{if(token!==sequence)return}
  }
  track.src=url;
@@ -128,7 +177,7 @@ async function theme(id,kind='battle'){
   await track.play();
   if(token!==sequence){if(track.getAttribute('src')===url)track.pause();return}
   if(source)release(source,music.currentTime);
-  source=null;playingURL=url;
+  source=null;playingURL=url;currentSong=title;sound();
  }catch{}
 }
 function startRoom(id){
@@ -253,7 +302,7 @@ async function stop(failed=false){
   await saver.close();saver=null;
  }
  $('shop').inert=false;
- 
+ clearTimeout(shopFadeTimer);shopFadeTimer=null;$('game').classList.remove('fadingOut');$('shop').classList.remove('fadingIn');
  intro.cancel();stopMusic();clearInterval(tick);pace?.stop();pace=null;
  if(emu)await emu.exit();for(const c of contexts.splice(0))if(c.state!=='closed')await c.close();emu=null;phase=round=0;ram=-1;positionPanel();
  document.body.classList.remove('playing');$('update').hidden=false;await menu();closing=false;$('menu').hidden=false;$('game').hidden=true;$('round').textContent='';say('');
@@ -289,17 +338,39 @@ function poll(){
   return;
  }
  const active=p===6||p===1||p===7;
+ const prevPhase=phase;
+ clearTimeout(shopFadeTimer);shopFadeTimer=null;
+ $('game').classList.remove('fadingOut');$('shop').classList.remove('fadingIn');
  $('fight').hidden=p!==6;
  $('team').textContent=p===6?'Lineup':'Team';
- if(!active){intro.cancel();if(p===2)theme(0,'shop');else stopMusic();}
+ if(!active){intro.cancel();if(p===2){if(prevPhase!==1)theme(0,'shop')}else stopMusic();}
  else if(!hasIntros(activeBuild)&&round!==0&&round!==r)theme(b.getUint8(22),'battle');
  else if(hasIntros(activeBuild)&&p===6)startRoom(b.getUint8(22));
- $('game').classList.toggle('ended',!active);
  if(p!==phase){releaseKeys();if(p===6)arenaSel={chosen:0,swap:false}}
  phase=p;round=r;updateControls();positionPanel();say('');
  const tierTag=r>=7?' · Apex':r>=5?' · Master':r>=3?' · Tactical':'';
  $('round').textContent=bosses[b.getUint8(22)]+' · Round '+r+tierTag;
  if(dock&&p===1){snapshot='';lastRead=0;$('match').textContent='Reading teams…';}
+ if(prevPhase===1&&p===2){
+  // Short fade-out from battle finish into the Rewards Shop.
+  stopMusic();
+  $('pad').hidden=true;
+  $('game').classList.add('fadingOut');
+  shopFadeTimer=setTimeout(()=>{
+   shopFadeTimer=null;
+   if(phase!==2||closing||!emu)return;
+   $('game').classList.remove('fadingOut');
+   $('game').classList.add('ended');
+   $('shop').hidden=false;
+   $('shop').classList.add('fadingIn');
+   document.body.classList.remove('playing');
+   theme(0,'shop');
+   member=offer=0;mode='swap';rewards();$('shop').scrollIntoView();
+  },420);
+  if(saver)saver.flush();
+  return;
+ }
+ $('game').classList.toggle('ended',!active);
  $('shop').hidden=active;$('pad').hidden=!active||p===7;document.body.classList.toggle('playing',active);
  if(saver){if(p===3)$('exit').textContent='Menu';saver.flush()}
  if(p===6){say(dock?'Reorder lineup on the right · Walk up and press A or tap Battle':'Lineup to reorder · Walk up and press A or tap Battle');return}
@@ -372,8 +443,13 @@ const contexts=[];let muted=localStorage.frontierMute==='1';
 $('volume').value=localStorage.frontierVolume??30;
 function sound(){
  const value=Number($('volume').value);localStorage.frontierVolume=value;localStorage.frontierMute=Number(muted);
- $('mute').textContent=muted?'Unmute':'Mute';
- 
+ const btn=$('mute');
+ if(btn){
+  btn.textContent=currentSong?(muted?'🔇 '+currentSong:'♪ '+currentSong):(muted?'🔇 Muted':'♪ Audio');
+  btn.classList.toggle('muted',muted);
+  btn.title=(muted?'Unmute':'Mute')+(currentSong?' — '+currentSong:'');
+  btn.setAttribute('aria-label',btn.title);
+ }
  if(bus)bus.gain.value=muted?0:value/100;
  track.muted=muted;track.volume=value/100;for(const c of contexts)c.output.gain.value=muted?0:value/100;
 }
@@ -736,7 +812,7 @@ async function rewards(){
  const nextBoss=bosses[expanded(activeBuild)?(b.getUint8(22)+1)%bosses.length:1-b.getUint8(22)];
  const nextLbl='Heal & face '+nextBoss+(canTrain&&points?' (bank '+points+' pt'+(points===1?'':'s')+')':'');
  const sheet=media('audio.json');
- const availTracks=SHOP_TRACKS.filter(([k])=>k==='off'||sheet?.roomTracks?.[k]);
+ const availTracks=SHOP_TRACKS.filter(([k])=>k==='off'||sheet?.shopTracks?.[k]||sheet?.roomTracks?.[k]);
  const curTrack=shopTrackKey();
  const trackPick=availTracks.length>1?'<label class="shopMusic" title="Shop music"><span>♪</span><select id="shopTrack" aria-label="Shop music">'+availTracks.map(([k,lbl])=>'<option value="'+k+'"'+(k===curTrack?' selected':'')+'>'+lbl+'</option>').join('')+'</select></label>':'';
  $('shop').innerHTML='<div class="shopHead"><h2>Victory · '+points+' point'+(points===1?'':'s')+'</h2>'+trackPick+'</div>'+grid(0,'m',member)+monCard(m,mDet,true)+(points?'<div class="tabs">'+tabList.map(label=>button('tab'+label.toLowerCase(),tabLabel(label),mode===label.toLowerCase())).join('')+'</div>'+controls:'')+'<button class="primary wide" data-shop="next">'+nextLbl+'</button>';

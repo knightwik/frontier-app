@@ -1,3 +1,4 @@
+import v14 from './v14.js';
 import v13 from './v13.js';
 import v12 from './v12.js';
 import v11 from './v11.js';
@@ -20,7 +21,7 @@ const $=id=>document.getElementById(id);
 const files={};
 export const media=name=>files[name];
 export let build=pack.hash;
-const versions=[pack,v13,v12,v11,v10,v9,v8,v7,v6,v5,v4,v3,v2,legacy];
+const versions=[pack,v14,v13,v12,v11,v10,v9,v8,v7,v6,v5,v4,v3,v2,legacy];
 // Prior checkpoint-7 portrait/text revisions share the v7 ROM.
 const revisions=[preview,banner,textPack];
 const archives=[...versions,...revisions];
@@ -29,7 +30,7 @@ export const versionOf=id=>versions.length-versions.findIndex(v=>v.hash===canoni
 export const buildOf=n=>versions[versions.length-n].hash;
 const key=v=>v===legacy?'pack':'pack-v'+versionOf(v.hash);
 export const modern=id=>latest(id)||id===v2.hash;
-export const hasCustomTrain=id=>canonical(id)===pack.hash||canonical(id)===v13.hash||canonical(id)===v12.hash;
+export const hasCustomTrain=id=>canonical(id)===pack.hash||canonical(id)===v14.hash||canonical(id)===v13.hash||canonical(id)===v12.hash;
 export const hasItemShop=id=>hasCustomTrain(id)||canonical(id)===v11.hash||canonical(id)===v10.hash;
 export const hasIntros=id=>hasItemShop(id)||canonical(id)===v9.hash||canonical(id)===v8.hash||canonical(id)===v7.hash;
 export const soundtrack=id=>hasIntros(id)||id===v6.hash||id===v5.hash;
@@ -60,7 +61,7 @@ export async function prepare(ready){
   const version=revisions.includes(archiveInfo)?v7:archiveInfo;
   if(raw.byteLength!==archiveInfo.length)throw Error('Choose the unmodified Frontier-Game.zip.');
   const digest=await crypto.subtle.digest('SHA-256',raw);
-  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==archiveInfo.hash)throw Error('Wrong version. Choose Frontier-Game-v12.zip.');
+  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==archiveInfo.hash)throw Error('Wrong version. Choose Frontier-Game-v13.zip.');
   
   // Large ArrayBuffers can exceed Chromium's per-record serialization limit.
   // Blob payloads are stored separately. Earlier imports are ArrayBuffers.

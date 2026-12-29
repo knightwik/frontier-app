@@ -10,6 +10,11 @@ main{max-width:640px;margin:auto}#screen{position:relative;overflow:hidden;aspec
 #shopTrack{min-height:30px;height:30px;padding:2px 8px;margin:0;width:auto;max-width:210px;font-size:12px;background:#1a1729;border:1px solid #484066;border-radius:8px;color:#eae4fb}
 @media(orientation:landscape) and (max-height:520px){body.playing main{max-width:none}body.playing header,body.playing #message,body.playing footer{display:none}body.playing #screen{height:99dvh;margin:auto;width:auto}body.playing #pad{position:fixed;inset:auto 10px 10px;display:flex;justify-content:space-between;opacity:.7}#pad button{min-width:44px}body.playing #controls{position:fixed;top:0;right:4px;max-width:95px;opacity:.8}#round{display:none}}
 #game.ended #screen,#game.ended #team,#game.ended #speed2,#game.ended #speed4{position:absolute;visibility:hidden;pointer-events:none;width:1px!important;height:1px!important}
+#game.fadingOut #screen,#game.fadingOut #controls,#game.fadingOut #tools{opacity:0;transition:opacity .4s ease}
+#shop.fadingIn{animation:shopFadeIn .36s ease}
+@keyframes shopFadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#mute{max-width:min(54vw,300px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;padding:4px 10px;border-radius:999px;background:#1d192e;border:1px solid #3c3457;color:#e7e0fb;transition:opacity .15s}
+#mute.muted{opacity:.58;color:#b2a8ce;text-decoration:line-through}
 #pad>div:nth-child(3) button{flex:1;padding:0 5px;font-size:14px}
 #match p{margin-top:8px}#match .duo{margin:8px 0}#match{margin-top:48px}
 @media(orientation:landscape) and (max-height:520px){body.playing #pad>button,body.playing #pad>div:nth-child(3){display:none}body.playing #controls{top:0;right:5px;width:100%;gap:2px;margin:0;max-width:none;justify-content:center;pointer-events:none}body.playing #controls button{pointer-events:auto;max-width:75px;min-height:34px;padding:6px}}
@@ -68,7 +73,7 @@ main{padding-bottom:max(20px,env(safe-area-inset-bottom));padding-inline:max(12p
 #formation p{font-size:14px;margin-top:7px}
 @media(orientation:portrait){#tools button{font-size:13px;padding-inline:4px}}
 #side{display:none}
-body.docked{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(476px,1fr);gap:18px;max-width:1660px;margin:auto;padding:14px 18px}
+body.docked{display:grid;grid-template-columns:minmax(420px,.92fr) minmax(540px,1.22fr);gap:18px;max-width:min(98vw,2240px);width:100%;margin:auto;padding:12px 20px}
 body.docked main{max-width:none;width:100%;padding:0;margin:0;position:sticky;top:12px;align-self:start}
 body.docked #side{display:block;min-width:0}
 body.docked #team,body.docked footer{display:none}
@@ -80,7 +85,7 @@ body.docked #pad>div:nth-child(3){grid-column:2;grid-row:1}
 body.docked #pad .ab{grid-column:3;grid-row:1}
 body.docked.touch #pad{justify-content:center}
 body.docked.touch #pad .ab{max-width:160px}
-body.docked #screen{max-height:calc(100dvh - 335px);margin:auto}
+body.docked #screen{max-height:calc(100dvh - 280px);margin:auto}
 body.docked header{margin-bottom:10px}
 #pad>div:nth-child(3) button[data-key=start]{min-width:56px}
 #pad>div:nth-child(3) button{white-space:nowrap}
@@ -94,36 +99,41 @@ body.docked header{margin-bottom:10px}
 #menu #rule{margin:12px 0}
 #menu #go{font-size:18px;min-height:54px}
 #menu .tabs:not(.minor){margin:8px 0}
-#match{margin:0;padding:10px;clear:both}
-#match .roster{margin:0 0 9px;gap:4px}
-#match .roster button{position:relative;font-size:12px;padding:6px 3px;line-height:1.25}
-#match .roster .portrait{display:block;position:relative;width:40px;height:40px;margin:-4px auto}
-#match .roster img{display:block;width:40px;height:40px;margin:0;image-rendering:pixelated}
-#match .roster img.held{position:absolute;width:21px;height:21px;bottom:0;right:-10px;border-radius:50%;background:#100d20dd;box-shadow:0 0 0 1px #aca5c77a}
+#match{margin:0;padding:12px;clear:both}
+#match .roster{margin:0 0 11px;gap:6px}
+#match .roster button{position:relative;font-size:13px;padding:8px 6px 7px;line-height:1.25;border-radius:12px}
+#match .roster .rname{display:block;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#match .roster .portrait{display:block;position:relative;width:52px;height:52px;margin:-4px auto 2px}
+#match .roster img{display:block;width:52px;height:52px;margin:0;image-rendering:pixelated}
+#match .roster img.held{position:absolute;width:24px;height:24px;bottom:-1px;right:-10px;border-radius:50%;background:#100d20dd;box-shadow:0 0 0 1px #aca5c77a}
 .shiny-mark{position:absolute;top:4px;right:4px;width:16px;height:16px;pointer-events:none;filter:drop-shadow(0 1px 1px #000a)}
 .shiny-mark svg{display:block;width:100%;height:100%}
 .shiny-inline{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:3px;filter:drop-shadow(0 1px 1px #0008)}
 .shiny-inline svg{display:block;width:100%;height:100%}
 #shop .grid button,#formation .grid button{position:relative}
 #match .roster small{font-size:12px;white-space:nowrap}
-#match .roster .rstat{min-height:15px;margin-top:2px}
+#match .roster .rstat{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:3px;min-height:20px;margin-top:5px}
+.spd{display:inline-flex;align-items:center;font-size:10px;font-weight:800;letter-spacing:.02em;padding:1px 5px;border-radius:5px;line-height:1.35;white-space:nowrap}
+.spd.fast{background:rgba(52,207,103,.2);border:1px solid rgba(124,245,164,.55);color:#8af7ae}
+.spd.slow{background:rgba(239,68,68,.18);border:1px solid rgba(252,165,165,.48);color:#ffb0a8}
+.spd.tie{background:rgba(168,150,255,.18);border:1px solid rgba(204,184,252,.48);color:#d8ccff}
 .hpbar{position:relative;display:block;height:18px;border-radius:5px;background:#11101a;border:2px solid #35304a;box-shadow:inset 0 1px 0 #07060d;overflow:hidden;margin:3px 0 4px}
 .hpbar i{position:absolute;inset:0 auto 0 0;display:block;border-top:2px solid #7cf5a4;border-bottom:2px solid #1e8f44;background:#34cf67}
 .hpbar.mid i{border-top-color:#fef08a;border-bottom-color:#a16207;background:#eab308}
 .hpbar.lo i{border-top-color:#fca5a5;border-bottom-color:#991b1b;background:#ef4444}
 .hpbar span{position:relative;z-index:1;display:block;text-align:center;font-size:11px;font-weight:800;line-height:14px;color:#fff;text-shadow:0 1px 2px #000,0 0 2px #000;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
-.hpbar.mini{height:13px;border-width:1.5px;border-radius:4px;margin:3px 2px 0}
+.hpbar.mini{height:15px;border-width:1.5px;border-radius:4px;margin:4px 2px 0}
 .hpbar.mini i{border-top-width:1px;border-bottom-width:1px}
-.hpbar.mini span{font-size:10px;line-height:10px}
+.hpbar.mini span{font-size:10.5px;line-height:12px}
 #match .monHead{display:flex;flex-direction:column;gap:2px}
-#match .strike{color:#ffca75;font-size:10px;font-weight:800;margin-left:3px}
-#match .strike.sure{color:#172518;background:#d4fa91;border-radius:4px;padding:0 3px}
-#match .strike.mega{color:#d8b4fe}
-#match .strike.sure.mega{color:#1b1030;background:#d8b4fe}
+#match .strike{color:#ffca75;font-size:10px;font-weight:800;padding:1px 5px;border-radius:5px;background:rgba(255,202,117,.14);border:1px solid rgba(255,202,117,.45);line-height:1.35}
+#match .strike.sure{color:#172518;background:#d4fa91;border-color:#d4fa91}
+#match .strike.mega{color:#e2c6ff;background:rgba(216,180,254,.16);border-color:rgba(216,180,254,.55)}
+#match .strike.sure.mega{color:#1b1030;background:#d8b4fe;border-color:#d8b4fe}
 #match .megaNote{color:#d8b4fe;font-weight:700}
 #match .target{display:flex;gap:7px}
 #match .target select{margin:0;min-width:0;flex:1}
-#match .target option.out{color:#8a82a4;text-decoration:line-through}
+#match .target option.out{color:#8a82a4}
 #match .arenaAct button{flex:1;min-height:38px;font-size:13px}
 #match .roster button.lead:not([aria-pressed=true]){border-color:#ddfd94aa}
 #match .swapHint{color:#ddfd94;font-weight:700}
@@ -152,7 +162,8 @@ body.docked header{margin-bottom:10px}
 #match .key>summary{padding-block:8px}
 dialog{width:min(98vw,680px);padding:6px}
 dialog #close{min-height:36px;margin:0 0 5px}
-@media(min-width:1150px){#match .roster{grid-template-columns:repeat(6,minmax(0,1fr))}#match .roster button{font-size:11px}#match .column{padding:12px}#match .attack strong{font-size:20px}#match .attack .range{font-size:13px}#match .attack .hit,#match .attack .ko{font-size:14px}}
+@media(min-width:1150px){#match .roster{grid-template-columns:repeat(6,minmax(0,1fr))}#match .roster button{font-size:12.5px;padding:9px 5px 8px}#match .column{padding:12px}#match .attack strong{font-size:20px}#match .attack .range{font-size:13px}#match .attack .hit,#match .attack .ko{font-size:14px}}
+@media(min-width:1480px){body.docked{grid-template-columns:minmax(560px,.92fr) minmax(720px,1.26fr);gap:22px;padding:14px 24px}#match .roster .portrait,#match .roster img{width:58px;height:58px}#match .roster button{font-size:13px;padding:10px 6px 8px}}
 @media(max-width:530px){
  #match{padding:6px}#match .both{gap:5px}#match .column{padding:7px}
  #match details.attack{padding:0 7px}
@@ -163,14 +174,15 @@ dialog #close{min-height:36px;margin:0 0 5px}
  #match .attack .range{font-size:11px}
  #match .column>div{min-height:97px}
  #match .column>div summary{padding-right:8px}
- #match .roster button{font-size:11px}
+ #match .roster button{font-size:11px;padding:6px 4px}
+ #match .roster .portrait,#match .roster img{width:44px;height:44px}
  #tools{justify-content:space-evenly}#tools button{flex:0 1 auto}
 }
 @media(max-width:370px){#match .attack strong{font-size:15px}#match .attack .range{font-size:10px}#match .attack .hit,#match .attack .ko{font-size:11px}}
 @media(orientation:landscape) and (max-height:520px){body.playing #pad>div:nth-child(3){left:0;max-width:none}body.playing #tools{justify-content:stretch}body.playing #tools button{padding-inline:3px}}
 #menu .hero{padding-block:12px}
 #menu .hero>img{height:93%;object-fit:contain}
-body.docked #screen{width:min(100%,calc(150dvh - 505px));max-height:none}
+body.docked #screen{width:min(100%,calc(150dvh - 380px));max-height:none}
 #match .column>div{min-height:77px}
 #match .attack>summary{cursor:pointer}
 #match .attack[open]>summary .attackName{text-decoration:underline;text-underline-offset:3px}
@@ -346,10 +358,10 @@ body.arena #tools #fight{min-width:72px}
 </style></head><body>
 <main><header><b><i>◆</i> Frontier</b><div><button id="mute">Mute</button><input type="range" id="volume" aria-label="Volume" max="100" value="30"></div></header><button id="update">Check update</button>
 <section id="importBox"><div class="tag">First launch</div><h1>Import game</h1>
-<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v12.zip from Files. Leave it zipped.</p>
+<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v13.zip from Files. Leave it zipped.</p>
 <label class="primary" id="choose">Choose ZIP<input type="file" id="import" accept=".zip,application/zip,application/x-zip-compressed" disabled></label>
 <button hidden id="cancelImport">Cancel</button><p id="importStatus" role="status">The game and your saved run stay on this device.</p></section>
-<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v12 · Smarter scaling bosses, tutors &amp; shop music</button><button id="resume" hidden class="primary wide"></button>
+<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v13 · Boss defeat speeches, Dreamyard music &amp; wider UI</button><button id="resume" hidden class="primary wide"></button>
 <section class="hero"><div class="tag" id="heroTag">Frontier Gauntlet · 153 Bosses</div><h1 id="title">Frontier</h1><small id="caption">Starting boss · Lv. 100 Singles</small><img id="portrait"  alt=""></section>
 <div class="bossPick"><select aria-label="Starting boss" id="opponent" hidden></select><button id="randBoss" title="Random starting boss">Random boss</button></div>
 <section><select aria-label="Battle mechanic" id="rule"><option value="0">Classic</option><option value="1">Mega Evolution</option><option value="2">Dynamax</option><option value="3">Terastallization</option><option value="4">Z-Moves</option></select>
