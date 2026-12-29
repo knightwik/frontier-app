@@ -1,8 +1,17 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v16.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v17.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
+
+## v17 · Checkpoint 19
+
+Use Check update → Apply update → Import v17 and choose `Frontier-Game-v17.zip`. Existing runs keep their original ROM (`v18.js` preserved for v16 saves).
+
+- **Pre-Battle Enemy Team Scout (`½ BP`):** Added a **Scout enemy (½ BP)** button inside the pre-battle Arena Lineup/Teams panel. Confirming reveals all 6 opponent Pokémon (moves, items, abilities, stats, auto-Mega, speed comparisons, and full Dealt/Taken damage calcs) before battle so you can pick the ideal counter-lead, at the cost of halving BP earned for winning that round (`⌊BP/2⌋`, enforced in both the GBA victory box and Rewards Shop).
+- **iPhone Portrait UI Overhaul:** Cleaned up the cramped portrait header, gave the round label its own clean top bar, aligned control and tool buttons into crisp single-line rows with zero wrapping, and gave the touch pad a balanced handheld layout.
+- **Landscape Mobile Teams Side Rails:** In horizontal phone mode, moved your 6 Pokémon boxes to a sticky left rail and the enemy's 6 red Pokémon boxes to a sticky right rail so the Speed bar and Dealt/Taken move cards appear immediately at the top with zero scrolling past rosters.
+- **Formatted Ability & Item Info Dropdown:** Clicking a Pokémon's `Ability · Item` summary now expands into cleanly spaced, labeled sections (`AbilityName: description`, `<item icon> ItemName: description`, and a structured Lv. 100 stat grid).
 
 ## v16 · Checkpoint 18
 

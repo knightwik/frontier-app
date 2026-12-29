@@ -3,7 +3,7 @@ import {backups} from './backup.js';
 import {controls} from './touch.js';
 import {createIntroController} from './intro.js';
 let v2=false,activeBuild,rule=0,dex={},loaded;
-import {media,readRom,build,prepare,modern,latest,expanded,soundtrack,hasIntros,hasItemShop,hasCustomTrain,hasNatureShop,hasTieredSwap,readDex} from './install.js';
+import {media,readRom,build,prepare,modern,latest,expanded,soundtrack,hasIntros,hasItemShop,hasCustomTrain,hasNatureShop,hasTieredSwap,hasArenaScout,readDex} from './install.js';
 import './offline.js';
 let saver=null,starting=false,closing=false;
 const intro=createIntroController();
@@ -190,6 +190,15 @@ const bosses=['Red','Cynthia'],stats=['HP','Attack','Defense','Speed','Sp. Atk',
 let boss=0,seed,emu,pace,ram=-1,tick,files,names,phase=0,round=0,speed=Number(localStorage.frontierRate)||1;
 const tag=s=>new TextEncoder().encode('FRONTIER-'+s+'-01\0');
 function locate(a,magic,ok=()=>true){
+ if((a.byteOffset&3)===0){
+  const u32=new Uint32Array(a.buffer,a.byteOffset,a.byteLength>>2);
+  const w0=(magic[0]|(magic[1]<<8)|(magic[2]<<16)|(magic[3]<<24))>>>0;
+  for(let k=u32.indexOf(w0);k>=0;k=u32.indexOf(w0,k+1)){
+   const i=k<<2;
+   if(magic.every((c,j)=>a[i+j]===c)&&ok(i))return i;
+  }
+  return -1;
+ }
  for(let i=a.indexOf(70);i>=0;i=a.indexOf(70,i+1))
   if(a[i+1]===82&&a[i+2]===79&&magic.every((c,j)=>a[i+j]===c)&&ok(i))return i;
  return -1;
@@ -218,13 +227,25 @@ async function get(path){
  const res=await fetch(path);if(!res.ok)throw Error('Missing '+path);
  return res;
 }
-async function load(){
- const [js,wasm]=await Promise.all(['vendor/mgba_libretro.js','vendor/mgba_libretro.wasm'].map(get));
- const bytes=await readRom(activeBuild),index=locate(bytes,tag('ROM'));
+let coreBlobs=null,dexPromise=null,dexBuild=null;
+function loadCore(){
+ return coreBlobs??=Promise.all(['vendor/mgba_libretro.js','vendor/mgba_libretro.wasm'].map(p=>get(p).then(r=>r.blob())));
+}
+function loadDex(id){
+ if(!dexPromise||dexBuild!==id){dexBuild=id;dexPromise=readDex().then(d=>(dex=d))}
+ return dexPromise;
+}
+async function load(id=activeBuild){
+ const [[js,wasm],bytes]=await Promise.all([loadCore(),readRom(id),loadDex(id)]);
+ const index=locate(bytes,tag('ROM'));
  if(index<0)throw Error('Missing Frontier ROM configuration');
  names=media('names.json');
- dex=await readDex();
- return {bytes,index,js:await js.blob(),wasm:await wasm.blob()};
+ return {bytes,index,js,wasm};
+}
+function warmBoot(){
+ if(files||emu||starting||!build)return;
+ activeBuild=build;loaded=build;
+ files=load(build).catch(()=>{files=null});
 }
 function setRate(n){
  speed=n;localStorage.frontierRate=n;pace?.setSpeed(n);
@@ -261,7 +282,7 @@ async function boot(frontier,save){
  if(!Number.isInteger(seed)||seed<=0||seed>4294967295)return say('Enter a seed between 1 and 4294967295.');
  activeBuild=save?.build||build;v2=modern(activeBuild);
  rule=v2?(save?.rule??Number($('rule').value)):0;
- if(loaded!==activeBuild||!dex.species){files=null;loaded=activeBuild}
+ if(loaded!==activeBuild){files=null;loaded=activeBuild}
  starting=true;$('update').hidden=true;$('pad').inert=true;$('team').disabled=true;$('game').classList.remove('ended');
  // Unlock on gesture. The arena cue follows the actual opponent reported by the ROM.
  if(save?.phase===2)theme(0,'shop');
@@ -715,7 +736,7 @@ function renderMoveRows(m){
  let items=moveState.list.filter(mv=>{
   if(moveState.cat!=='All'&&mv.cat!==moveState.cat)return false;
   if(moveState.stab&&!mv.stab)return false;
-  if(q&&!(mv.name.toLowerCase().includes(q)||mv.type.toLowerCase().includes(q)||mv.text.toLowerCase().includes(q)||mv.cat.toLowerCase().includes(q)))return false;
+  if(q&&!mv.hay.includes(q))return false;
   return true;
  });
  if(moveState.sort==='popular')items.sort((a,b)=>(a.pop-b.pop)||(a.gpop-b.gpop)||(b.stab-a.stab)||((b.power||0)-(a.power||0))||a.name.localeCompare(b.name));
@@ -768,15 +789,15 @@ function bindMoveEvents(m){
   for(const el of pk.querySelectorAll('[data-mvcat]'))el.setAttribute('aria-pressed',String(el.dataset.mvcat===moveState.cat));
   for(const el of pk.querySelectorAll('[data-mvstab]'))el.setAttribute('aria-pressed',String(moveState.stab));
   for(const el of pk.querySelectorAll('[data-mvsort]'))el.setAttribute('aria-pressed',String(el.dataset.mvsort===moveState.sort));
-  for(const el of pk.querySelectorAll('[data-mvpick]'))el.onclick=()=>{moveState.pick=+el.dataset.mvpick;refresh()};
  };
  const sIn=$('mvSearch');
  if(sIn)sIn.oninput=e=>{moveState.q=e.target.value;refresh()};
+ const mvList=$('mvList');
+ if(mvList)mvList.onclick=e=>{const btn=e.target.closest('[data-mvpick]');if(!btn)return;moveState.pick=+btn.dataset.mvpick;refresh()};
  for(const el of pk.querySelectorAll('[data-mvslot]'))el.onclick=()=>{moveState.slot=+el.dataset.mvslot;refresh()};
  for(const el of pk.querySelectorAll('[data-mvcat]'))el.onclick=()=>{moveState.cat=el.dataset.mvcat;refresh()};
  for(const el of pk.querySelectorAll('[data-mvstab]'))el.onclick=()=>{moveState.stab=!moveState.stab;refresh()};
  for(const el of pk.querySelectorAll('[data-mvsort]'))el.onclick=()=>{moveState.sort=el.dataset.mvsort;refresh()};
- for(const el of pk.querySelectorAll('[data-mvpick]'))el.onclick=()=>{moveState.pick=+el.dataset.mvpick;refresh()};
 }
 function renderEvolveUI(m,mDet,evos,points){
  if(!evos.length)return '<div class="evoBox"><p class="evoEmpty">'+m.name+' cannot evolve further (or its evolution is already on your team).</p></div>';
@@ -847,8 +868,8 @@ async function rewards(){
   for(let j=0;j<1024;j++){
    const id=box().getUint16(536+j*2,true);if(!id)break;
    if(!m.moves.includes(id)){
-    const mv=dex.moves?.[id]||{},nm=moveName(id),tp=mv.type||'Normal';
-    moves.push({id,name:nm,type:tp,cat:mv.category||'Status',power:mv.power||0,acc:mv.acc,prio:mv.priority||0,text:mv.text||'',stab:mv.category!=='Status'&&myTypes.includes(tp),pop:spRanks.get(id)??9999,gpop:glRanks.get(id)??9999});
+    const mv=dex.moves?.[id]||{},nm=moveName(id),tp=mv.type||'Normal',cat=mv.category||'Status',txt=mv.text||'';
+    moves.push({id,name:nm,type:tp,cat,power:mv.power||0,acc:mv.acc,prio:mv.priority||0,text:txt,hay:(nm+' '+tp+' '+cat+' '+txt).toLowerCase(),stab:cat!=='Status'&&myTypes.includes(tp),pop:spRanks.get(id)??9999,gpop:glRanks.get(id)??9999});
    }
   }
   moveState.list=moves;
@@ -932,12 +953,21 @@ async function swapSlot(from,to){
  try{
   const b=box();b.setUint8(26,from);b.setUint8(27,to);b.setUint8(25,9);
   for(let n=0;n<80&&box().getUint8(25);n++)await new Promise(r=>setTimeout(r,20));
-  if(!box().getUint8(25)){arenaSel={chosen:to,swap:false};renderArena(dock);await saver?.flush()}
+  if(!box().getUint8(25)){arenaSel={...arenaSel,chosen:to,swap:false};renderArena(dock);await saver?.flush()}
+ }finally{busy=false;$('match').inert=false}
+}
+async function scoutFoe(){
+ if(busy||phase!==6||closing||!emu||!hasArenaScout(activeBuild))return;
+ busy=true;$('match').inert=true;
+ try{
+  const b=box();b.setUint8(25,17);
+  for(let n=0;n<80&&box().getUint8(25);n++)await new Promise(r=>setTimeout(r,20));
+  if(!box().getUint8(25)){renderArena(dock);await saver?.flush()}
  }finally{busy=false;$('match').inert=false}
 }
 function renderArena(isDock){
  if(!emu||![6,7].includes(phase)||closing)return;
- arenaPanel({dock:isDock,state:arenaSel,box,readSlot,names,moveName,dex,rule,v2,canReorder:phase===6,onSwap:swapSlot});
+ arenaPanel({dock:isDock,state:arenaSel,box,readSlot,names,moveName,dex,rule,v2,canReorder:phase===6,canScout:hasArenaScout(activeBuild)&&!!saver,onSwap:swapSlot,onScout:scoutFoe});
 }
 function lineup(){renderArena(false)}
 $('team').onclick=()=>inspectTeam(false);
@@ -953,8 +983,11 @@ async function inspectTeam(auto){
   if(!emu||phase!==1)return;
   if(!box().getUint8(25)){
    if(auto){
-    const view=box(),part=(start,n)=>String.fromCharCode(...new Uint8Array(view.buffer,view.byteOffset+start,n));
-    const signature=part(32,504)+part(2584,290)+part(2874,1)+part(2876,2)+part(2879,latest(activeBuild)?155:1);
+    const u8=heap(),off=ram;
+    const hash=(h,s,n)=>{for(let i=off+s,e=i+n;i<e;i++){h^=u8[i];h=Math.imul(h,16777619)}return h};
+    let h=2166136261;
+    h=hash(h,32,504);h=hash(h,2584,290);h=hash(h,2874,1);h=hash(h,2876,2);h=hash(h,2879,latest(activeBuild)?155:1);
+    const signature=String(h>>>0);
     if(snapshot===signature||$('match').querySelector('select:focus'))return;
     snapshot=signature;
    }else await saver?.flush();
@@ -979,5 +1012,7 @@ prepare(async()=>{
  });
  for(const [region,group] of groups)group.label=region+' ('+group.children.length+')';
  picker.onchange=()=>choose(+picker.value);
- applySeed(randSeed(),true);await menu()
+ applySeed(randSeed(),true);await menu();
+ if(typeof requestIdleCallback==='function')requestIdleCallback(warmBoot,{timeout:600});
+ else setTimeout(warmBoot,120);
 });

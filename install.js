@@ -1,3 +1,4 @@
+import v18 from './v18.js';
 import v17 from './v17.js';
 import v16 from './v16.js';
 import v15 from './v15.js';
@@ -24,7 +25,7 @@ const $=id=>document.getElementById(id);
 const files={};
 export const media=name=>files[name];
 export let build=pack.hash;
-const versions=[pack,v17,v16,v15,v14,v13,v12,v11,v10,v9,v8,v7,v6,v5,v4,v3,v2,legacy];
+const versions=[pack,v18,v17,v16,v15,v14,v13,v12,v11,v10,v9,v8,v7,v6,v5,v4,v3,v2,legacy];
 // Prior checkpoint-7 portrait/text revisions share the v7 ROM.
 const revisions=[preview,banner,textPack];
 const archives=[...versions,...revisions];
@@ -33,7 +34,8 @@ export const versionOf=id=>versions.length-versions.findIndex(v=>v.hash===canoni
 export const buildOf=n=>versions[versions.length-n].hash;
 const key=v=>v===legacy?'pack':'pack-v'+versionOf(v.hash);
 export const modern=id=>latest(id)||id===v2.hash;
-export const hasTieredSwap=id=>canonical(id)===pack.hash;
+export const hasArenaScout=id=>canonical(id)===pack.hash;
+export const hasTieredSwap=id=>hasArenaScout(id)||canonical(id)===v18.hash;
 export const hasNatureShop=id=>hasTieredSwap(id)||canonical(id)===v17.hash||canonical(id)===v16.hash;
 export const hasCustomTrain=id=>hasNatureShop(id)||canonical(id)===v15.hash||canonical(id)===v14.hash||canonical(id)===v13.hash||canonical(id)===v12.hash;
 export const hasItemShop=id=>hasCustomTrain(id)||canonical(id)===v11.hash||canonical(id)===v10.hash;
@@ -66,7 +68,7 @@ export async function prepare(ready){
   const version=revisions.includes(archiveInfo)?v7:archiveInfo;
   if(raw.byteLength!==archiveInfo.length)throw Error('Choose the unmodified Frontier-Game.zip.');
   const digest=await crypto.subtle.digest('SHA-256',raw);
-  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==archiveInfo.hash)throw Error('Wrong version. Choose Frontier-Game-v16.zip.');
+  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==archiveInfo.hash)throw Error('Wrong version. Choose Frontier-Game-v17.zip.');
   
   // Large ArrayBuffers can exceed Chromium's per-record serialization limit.
   // Blob payloads are stored separately. Earlier imports are ArrayBuffers.

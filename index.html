@@ -171,6 +171,23 @@ body.docked header{margin-bottom:10px}
 #match .column+.column{--ink:#ffb295}
 #match h3{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);padding-bottom:5px}
 #match .column>div{font-size:13px;min-height:80px}
+#match .roster .rmeta{display:block;min-width:0}
+#match .matchBody{display:contents}
+#match .column>div details.monDrop{margin-top:4px;border:0;padding:0}
+#match .column>div details.monDrop[open]{background:#1f1c31;border:1px solid #3c3456;border-radius:10px;padding:0 10px 10px;margin:6px 0 8px}
+#match .column>div details.monDrop>summary{font-size:12px;color:#c7bedf;min-height:32px;display:flex;align-items:center}
+#match .column>div details.monDrop .ddBody{display:flex;flex-direction:column;gap:10px;padding-top:8px;border-top:1px solid #342d4c}
+#match .column>div details.monDrop .ddEntry{display:flex;align-items:flex-start;gap:7px;font-size:12px;line-height:1.45;color:#d8d0ec}
+#match .column>div details.monDrop .ddEntry b{color:#fff;font-weight:700}
+#match .column>div details.monDrop .ddEntry.ddEmpty{color:#a89fc2}
+#match .column>div details.monDrop .ddItemIco{width:20px;height:20px;flex:none;margin-top:-1px;image-rendering:pixelated;border-radius:4px;background:#13101e}
+#match .column>div details.monDrop .ddStats{padding-top:9px;border-top:1px solid #302a46}
+#match .column>div details.monDrop .ddStats small{color:#a9a0c4;font-size:11px;margin-bottom:6px}
+#match .column>div details.monDrop .ddStatGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 10px;font-size:11.5px;color:#dcd5ef;font-variant-numeric:tabular-nums}
+#match .column>div details.monDrop .ddStatGrid b{color:#b5a9d6;font-weight:700;margin-right:2px}
+#match .scoutBtn{background:linear-gradient(135deg,#35244d,#241c38);border-color:#f5cf5988;color:#ffe694}
+#match .scoutBtn:hover{border-color:#ffe694}
+#match .scoutTag{display:inline-flex;align-items:center;justify-content:center;padding:0 10px;min-height:34px;border-radius:10px;background:rgba(245,207,89,.14);border:1px solid rgba(245,207,89,.5);color:#ffe484;font-size:11.5px;font-weight:800;white-space:nowrap}
 #match .column>div details{border:0;padding:0}
 #match .column>div summary{font-size:12px;color:#b9b2ce;min-height:34px}
 #match details.attack{padding:0 9px;margin-top:6px;border-radius:10px;background:rgba(var(--tc,140,132,168),.14);border:1px solid rgba(var(--tc,140,132,168),.32);border-left:3px solid rgba(var(--tc,140,132,168),.78);transition:background .12s}
@@ -392,13 +409,75 @@ body.arena #tools #fight{min-width:72px}
 .pk-skip{position:absolute;right:0;bottom:calc(100% + 4px);background:#10162699;color:#fff;border:0;font:600 13px system-ui;padding:4px 12px;min-height:34px}
 .pk-skip::after{content:'';position:absolute;inset:-6px 0}
 #introMode{margin:0 0 10px}
+/* Mobile portrait playing UI polish (clean, uncluttered handheld layout) */
+@media(max-width:640px) and (orientation:portrait){
+ body.playing main{padding:max(8px,env(safe-area-inset-top)) 10px max(12px,env(safe-area-inset-bottom))}
+ body.playing header{margin-bottom:8px;font-size:17px;gap:6px}
+ body.playing header>div{gap:5px;min-width:0}
+ body.playing #mute{max-width:44vw;font-size:11.5px;padding:4px 8px;min-height:30px}
+ body.playing #volume{width:56px}
+ body.playing #controls{margin-top:8px;gap:6px;row-gap:6px}
+ body.playing #round{order:-1;flex:1 0 100%;font-size:12.5px;font-weight:700;padding:0 2px;letter-spacing:.01em;color:#ddfd94;text-align:left}
+ body.playing #controls button{min-height:38px;padding:6px 6px;font-size:12.5px;white-space:nowrap;border-radius:10px}
+ body.playing #tools{display:flex;gap:6px;margin-top:6px;justify-content:stretch}
+ body.playing #tools button{flex:1;min-height:36px;padding:5px 8px;font-size:12.5px;border-radius:10px;white-space:nowrap}
+ body.playing #tools #copy,body.playing #tools #full{background:#242036;border:1px solid #3c3654;color:#d6cee9;font-weight:600}
+ body.playing #pad{margin-top:10px;padding:12px;border-radius:16px;background:#191627;border:1px solid #312b47}
+ body.playing.touch #pad:not([hidden]){display:flex;flex-direction:row-reverse;align-items:center;justify-content:space-between;gap:10px}
+ body.playing.touch #pad .ab{flex:none;display:flex;gap:10px;align-items:center}
+ body.playing.touch #pad .ab button{width:62px;height:62px;min-height:62px;font-size:19px;border-radius:50%;transform:none}
+ body.playing.touch #pad>div:nth-child(3){flex:1;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ body.playing.touch #pad>div:nth-child(3) button{min-height:42px;font-size:13px;border-radius:10px;background:#26213a;border:1px solid #3d3657}
+ body.playing:not(.touch) #pad:not([hidden]){gap:10px}
+ body.playing:not(.touch) #pad>div:nth-child(3){grid-column:1/-1;margin-top:2px;gap:8px}
+ body.playing:not(.touch) #pad>div:nth-child(3) button{min-height:38px;font-size:13px}
+ body.playing footer{margin-top:12px;font-size:11px;opacity:.55}
+}
+/* Landscape mobile Teams modal: sticky left/right Pokémon rails so moves appear immediately */
+@media(orientation:landscape) and (max-height:540px){
+ dialog{width:min(99vw,980px);max-height:96dvh;padding:6px 8px;border-radius:14px}
+ dialog #close{min-height:28px;height:28px;padding:2px 11px;font-size:12px;border-radius:8px;margin:0 0 4px 6px}
+ dialog #match{padding:2px 0 4px;margin:0}
+ dialog #match.hasFoes{display:grid;grid-template-columns:114px minmax(0,1fr) 104px;gap:6px;align-items:start}
+ dialog #match.preOnly{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;align-items:start}
+ dialog #match .mineRoster{grid-column:1;grid-row:1;grid-template-columns:1fr;gap:3px;margin:0;position:sticky;top:0}
+ dialog #match .roster.foes{grid-column:3;grid-row:1;grid-template-columns:1fr;gap:3px;margin:0;position:sticky;top:0}
+ dialog #match .matchBody{grid-column:2;grid-row:1;display:block;min-width:0}
+ dialog #match .roster button{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:4px;padding:3px 4px;min-height:45px;text-align:left;border-radius:8px;font-size:10.5px}
+ dialog #match .roster.foes button{grid-template-columns:26px minmax(0,1fr);min-height:42px;padding:3px 4px}
+ dialog #match .roster .portrait,dialog #match .roster img{width:28px;height:28px;margin:0}
+ dialog #match .roster.foes .portrait,dialog #match .roster.foes img{width:26px;height:26px;margin:0}
+ dialog #match .roster img.held{width:13px;height:13px;right:-3px;bottom:-2px}
+ dialog #match .roster .rmeta{display:flex;flex-direction:column;gap:1px;min-width:0}
+ dialog #match .roster .rname{font-size:10px;line-height:1.15;margin:0}
+ dialog #match .roster .hpbar.mini{height:10px;margin:1px 0 0;border-width:1px}
+ dialog #match .roster .hpbar.mini span{font-size:8.5px;line-height:8px}
+ dialog #match .roster .rstat{justify-content:flex-start;gap:2px;min-height:0;margin-top:2px}
+ dialog #match .roster .spd,dialog #match .roster .strike{font-size:8.5px;padding:0 3px;line-height:1.25}
+ dialog #match .shiny-mark{width:11px;height:11px;top:2px;right:2px}
+ dialog #match .target{margin:0 0 5px;gap:5px;flex-wrap:wrap}
+ dialog #match .target .field{font-size:11.5px;padding:0 2px}
+ dialog #match .target button{min-height:28px;padding:3px 9px;font-size:11.5px}
+ dialog #match .arenaAct button{min-height:30px;font-size:11.5px}
+ dialog #match .scoutTag{min-height:28px;font-size:10.5px;padding:0 8px}
+ dialog #match .both{gap:6px}
+ dialog #match .column{padding:7px}
+ dialog #match .column>div{min-height:62px}
+ dialog #match h3{font-size:11px;padding-bottom:3px}
+ dialog #match details.attack{margin-top:4px;padding:0 7px}
+ dialog #match .attack>summary{padding:5px 0;min-height:48px}
+ dialog #match .attackName{font-size:12px}
+ dialog #match .attack strong{font-size:15px}
+ dialog #match .attack .range{font-size:10.5px}
+ dialog #match .attack .hit,dialog #match .attack .ko{font-size:11.5px}
+}
 </style></head><body>
 <main><header><b><i>◆</i> Frontier</b><div><button id="mute">Mute</button><input type="range" id="volume" aria-label="Volume" max="100" value="30"></div></header><button id="update">Check update</button>
 <section id="importBox"><div class="tag">First launch</div><h1>Import game</h1>
-<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v16.zip from Files. Leave it zipped.</p>
+<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v17.zip from Files. Leave it zipped.</p>
 <label class="primary" id="choose">Choose ZIP<input type="file" id="import" accept=".zip,application/zip,application/x-zip-compressed" disabled></label>
 <button hidden id="cancelImport">Cancel</button><p id="importStatus" role="status">The game and your saved run stay on this device.</p></section>
-<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v16 · Tiered BP swap, +5 flawless bonus, red foe strip &amp; sprite fixes</button><button id="resume" hidden class="primary wide"></button>
+<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v17 · Mobile UI overhaul, landscape Teams rails, Scout enemy &amp; info formatting</button><button id="resume" hidden class="primary wide"></button>
 <section class="hero"><div class="tag" id="heroTag">Frontier Gauntlet · 153 Bosses</div><h1 id="title">Frontier</h1><small id="caption">Starting boss · Lv. 100 Singles</small><img id="portrait"  alt=""></section>
 <div class="bossPick"><select aria-label="Starting boss" id="opponent" hidden></select><button id="randBoss" title="Random starting boss">Random boss</button></div>
 <section><select aria-label="Battle mechanic" id="rule"><option value="0">Classic</option><option value="1">Mega Evolution</option><option value="2">Dynamax</option><option value="3">Terastallization</option><option value="4">Z-Moves</option></select>
