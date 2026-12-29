@@ -234,11 +234,13 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
  function koBadge(m0){
   if(!m0.hp||!team[theirs].hp)return {spd:null,badge:null,note:''};
   const [m,foe]=pairFor(m0,team[theirs]);
-  const spd=m.speed===foe.speed?{cls:'tie',text:'= Tie',tip:'Speed tie ('+m.speed+' vs '+foe.speed+')'}:(m.speed>foe.speed)===!!trick?{cls:'slow',text:'▼ Slow',tip:'Slower ('+m.speed+' vs '+foe.speed+')'}:{cls:'fast',text:'▲ Fast',tip:'Faster ('+m.speed+' vs '+foe.speed+')'};
+  const cmp=(a,b)=>a===b?0:(a>b)===!!trick?-1:1;
+  const baseCmp=cmp(m.speed,foe.speed);
+  const baseSpd=baseCmp===0?{cls:'tie',text:'= Tie',tip:'Speed tie ('+m.speed+' vs '+foe.speed+')'}:baseCmp<0?{cls:'slow',text:'▼ Slow',tip:'Slower ('+m.speed+' vs '+foe.speed+')'}:{cls:'fast',text:'▲ Fast',tip:'Faster ('+m.speed+' vs '+foe.speed+')'};
   const baseRows=m.moves.map((id,i)=>row(m,foe,id,i,true));
   const baseBest=Math.max(0,...baseRows.map(r=>r.ko));
   const baseNoCrit=Math.max(0,...baseRows.map(r=>r.koNoCrit));
-  let megaBest=0,megaNoCrit=0;
+  let megaBest=0,megaNoCrit=0,megaSpd=null;
   if(rule===1&&!alreadyMega&&!m0.megaPreview){
    const foeCopy=cloneMon(team[theirs]);
    const mMega=applyMegaTo(m0,foeCopy);
@@ -247,15 +249,18 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
     const megaRows=mp.moves.map((id,i)=>row(mp,fq,id,i,true));
     megaBest=Math.max(0,...megaRows.map(r=>r.ko));
     megaNoCrit=Math.max(0,...megaRows.map(r=>r.koNoCrit));
+    const megaCmp=cmp(mp.speed,fq.speed);
+    if(baseCmp<1&&megaCmp===1)megaSpd={cls:'mfast',text:'▲ M·Fast',tip:'Faster after Mega Evolution ('+mp.speed+' vs '+fq.speed+')'};
+    else if(baseCmp<0&&megaCmp===0)megaSpd={cls:'mtie',text:'= M·Tie',tip:'Speed tie after Mega Evolution ('+mp.speed+' vs '+fq.speed+')'};
    }
   }
   const basePossible=baseNoCrit>0||baseBest>=.10;
   const megaPossible=megaNoCrit>0||megaBest>=.10;
-  if(baseBest>=.999999)return {spd,badge:{cls:'sure',text:'KO',tip:'Guaranteed KO'},note:''};
-  if(megaBest>=.999999)return {spd,badge:{cls:'sure mega',text:'M·KO',tip:'Guaranteed KO only after Mega Evolution'},note:'KO after Mega'};
-  if(basePossible)return {spd,badge:{cls:'',text:'KO?',tip:'Possible KO ('+koFmt(baseBest)+')'},note:''};
-  if(megaPossible)return {spd,badge:{cls:'mega',text:'M·KO?',tip:'Possible KO only after Mega Evolution ('+koFmt(megaBest)+')'},note:'KO only after Mega ('+koFmt(megaBest)+')'};
-  return {spd,badge:null,note:''};
+  if(baseBest>=.999999)return {spd:baseSpd,badge:{cls:'sure',text:'KO',tip:'Guaranteed KO'},note:''};
+  if(megaBest>=.999999)return {spd:megaSpd||baseSpd,badge:{cls:'sure mega',text:'M·KO',tip:megaSpd?'Faster & guaranteed KO after Mega Evolution':'Guaranteed KO only after Mega Evolution'},note:megaSpd?'Faster & KO after Mega':'KO after Mega'};
+  if(basePossible)return {spd:baseSpd,badge:{cls:'',text:'KO?',tip:'Possible KO ('+koFmt(baseBest)+')'},note:''};
+  if(megaPossible)return {spd:megaSpd||baseSpd,badge:{cls:'mega',text:'M·KO?',tip:(megaSpd?'Faster & possible':'Possible')+' KO only after Mega Evolution ('+koFmt(megaBest)+')'},note:(megaSpd?'Faster & KO only after Mega (':'KO only after Mega (')+koFmt(megaBest)+')'};
+  return {spd:baseSpd,badge:null,note:''};
  }
  function draw(){
   const [a,o]=pairFor(team[mine],team[theirs]);
