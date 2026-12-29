@@ -14,18 +14,30 @@ export function controls(state){
  };
  $('special').onclick=()=>pulse('start');
  const screen=$('screen'),stick=$('stick');
- let drag=null,dir=null;
+ let drag=null,dir=null,running=false;
  function release(){
   if(dir)drag?.emu.pressUp(dir);
+  if(running)drag?.emu.pressUp('b');
   if(drag)state().saver?.changed();
-  drag=dir=null;stick.firstElementChild.style.transform='';
+  drag=dir=null;running=false;stick.firstElementChild.style.transform='';
  }
  function move(e){
   if(!drag||drag.id!==e.pointerId)return;
   if(state().phase!==6||state().emu!==drag.emu)return release();
-  const dx=e.clientX-drag.x,dy=e.clientY-drag.y,r=Math.hypot(dx,dy),k=Math.min(1,32/Math.max(1,r));
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y,r=Math.hypot(dx,dy),k=Math.min(1,34/Math.max(1,r));
   stick.firstElementChild.style.transform='translate('+dx*k+'px,'+dy*k+'px)';
-  const next=r<10?null:Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up';
+  let next=null;
+  if(r>=11){
+   const ax=Math.abs(dx),ay=Math.abs(dy);
+   // Angular hysteresis prevents slight thumb wobble from flipping directions mid-stride.
+   const horiz=dir==='left'||dir==='right'?ax*1.25>=ay:dir==='up'||dir==='down'?ax>ay*1.25:ax>=ay;
+   next=horiz?(dx>0?'right':'left'):(dy>0?'down':'up');
+  }
+  const wantRun=!!next&&r>=38;
+  if(wantRun!==running){
+   if(wantRun)drag.emu.pressDown('b');else drag.emu.pressUp('b');
+   running=wantRun;
+  }
   if(next===dir)return;
   if(dir)drag.emu.pressUp(dir);
   dir=next;if(dir)drag.emu.pressDown(dir);

@@ -1,10 +1,32 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v4.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v6.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
 
 Frontier keeps one automatic checkpoint per installation. Save & exit before closing for the latest state. Start a single battle or daily battle without replacing the checkpoint. A confirmed new Frontier overwrites it. Losing ends the run. App updates preserve the database, but clearing site data, removing the app or device storage eviction can erase it. The import ZIP does not contain your run.
+
+## Version 6
+
+Keep your existing icon. Use Check update → Apply update → Import v6 and pick `Frontier-Game-v6.zip` once. Older checkpoints (v1–v5.1) stay intact and load their original ROMs offline.
+
+- **Smooth 60 FPS Overworld Arena & Joystick:** Hold the joystick or arrow keys to walk smoothly tile-by-tile (push to outer ring or hold B to run) with full walking/running animations across 7 region-themed chambers. May is the overworld player.
+- **Battle intros** Full plays arena music on arrival and the encounter cue during dialogue. Each page advance clicks. The battle theme starts with the Black 2 style VS banner. Red’s summit remains silent until the confirmation sound and battle theme. The 153 bosses face their region’s female protagonist. VS Only skips the conversation and encounter cue. Off goes straight to battle. If you installed an earlier v6 build, import the revised v6 ZIP once for the room music, dialogue sounds, Selene and the Platinum font. Existing runs remain compatible.
+- Internal checkpoint version 8 uses `pack-v8` (fixing the battle intro floor seam, VS banner overhang, and adding 58 verified original-game venue tracks). Keep `v7.js` (`pack-v7`) and `v6.js` (`pack-v6`) intact for earlier saves.
+
+## Version 5.1
+
+Keep your existing icon. Use Check update → Apply update → Import v5.1 and pick the private ZIP once. Start a single battle to see the larger portraits without losing your streak. Continuing an old checkpoint loads its original game version.
+
+112 opponents now use 80×80 sprites on the battle screen. The others retain their original 64×64 art. The arena uses separate small characters. Full-resolution illustration sheets are excluded. Internal checkpoint version 6 uses pack-v6. Keep the v5 manifest and pack-v5 intact.
+
+## Version 5
+
+Keep your installed icon. Choose Check update → Apply update → Import v5. Select `Frontier-Game-v5.zip` once. Older runs (v1–v4) keep their original engine and resume cleanly offline.
+
+All 153 opponents now have authentic trainer portraits (no ace-Pokémon placeholders), including Cynthia-style 2D pixel-art sprites for the 24 Kalos/Alola 3D-model bosses and corrected Unova/Kalos portraits. Every boss now plays its regional/character battle theme through Web Audio at normal speed (unaffected by 2×/4× fast-forward) with intro-preserving seamless looping.
+
+Keep `v4.js` and `pack-v4` for existing v4 saves. V5 uses `pack-v5`. Do not replace the published v5 hash on future releases.
 
 ## Version 4
 

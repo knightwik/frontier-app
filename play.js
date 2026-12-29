@@ -1,10 +1,12 @@
 import {autosave,readRun,restoreRun} from './runs.js';
 import {backups} from './backup.js';
 import {controls} from './touch.js';
+import {createIntroController} from './intro.js';
 let v2=false,activeBuild,rule=0,dex={},loaded;
-import {media,readRom,build,prepare,modern,latest,expanded,readDex} from './install.js';
+import {media,readRom,build,prepare,modern,latest,expanded,soundtrack,hasIntros,readDex} from './install.js';
 import './offline.js';
 let saver=null,starting=false,closing=false;
+const intro=createIntroController();
 import {Nostalgist} from './vendor/nostalgist.js';
 import {manageEmulatorPerformance} from './vendor/emulator-performance.js';
 import {today,dailySeed} from './seed.mjs';
@@ -12,28 +14,98 @@ const $=id=>document.getElementById(id),say=s=>$('message').textContent=s;
 const track=new Audio();
 track.loop=true;
 const AudioEngine=window.AudioContext;
-let music,bus,source,sequence=0;
-function stopMusic(){
- sequence++;track.pause();source?.stop();source?.disconnect();source=null;
+let music,bus,source,sequence=0,playingURL,clickBuffer;
+const pending=new Map();
+function decode(url){
+ if(!pending.has(url)){
+  const job=fetch(url).then(r=>{
+   if(!r.ok)throw Error('Missing audio');
+   return r.arrayBuffer();
+  }).then(data=>music.decodeAudioData(data)).catch(()=>null);
+  pending.set(url,job);
+ }
+ return pending.get(url);
 }
-async function theme(id){
- stopMusic();
- if(id>1)return;
- const token=sequence,url=media((id?'champion':'summit')+'.m4a');
- if(id&&AudioEngine){
+function cue(id,kind){
+ const sheet=media('audio.json');
+ if(!sheet||(!soundtrack(activeBuild)&&id>1))return;
+ const [keys,tracks]=kind==='room'?[sheet.rooms,sheet.roomTracks]:
+  kind==='encounter'?[sheet.encounters,sheet.encTracks]:[sheet.bosses,sheet.tracks];
+ const key=keys?.[id],meta=tracks?.[key];
+ if(!meta)return;
+ return {url:media(key+'.m4a'),meta};
+}
+function warm(id,kind){
+ const next=cue(id,kind);
+ if(music&&next?.url&&next.url!==playingURL)decode(next.url);
+}
+function warmClick(){
+ const key=media('audio.json')?.select;
+ if(!music||!key||clickBuffer)return;
+ const url=media(key+'.m4a');
+ decode(url).then(buffer=>{clickBuffer=buffer;pending.delete(url)});
+}
+function pageClick(){
+ if(!clickBuffer||!music)return;
+ const node=music.createBufferSource();
+ node.buffer=clickBuffer;node.connect(bus);node.start();
+}
+function release(old,at){
+ if(!old)return;
+ old.gain.gain.setTargetAtTime(0,at,.006);
+ old.node.stop(at+.035);
+}
+function stopMusic(){
+ sequence++;pending.clear();playingURL=null;track.pause();
+ if(source)release(source,music.currentTime);
+ source=null;
+}
+async function theme(id,kind='battle'){
+ const next=cue(id,kind);
+ // No encounter cue means the room continues. A repeated cue must not restart.
+ if(!next&&kind!=='battle')return;
+ if(!next&&id>1)return;
+ const url=next?.url||media((id?'champion':'summit')+'.m4a');
+ if(!url||url===playingURL)return;
+ const token=++sequence;
+ if(AudioEngine){
   try{
    if(!music){music=new AudioEngine();bus=music.createGain();bus.connect(music.destination);sound()}
-   await music.resume();
-   const buffer=await music.decodeAudioData(await (await fetch(url)).arrayBuffer());
-   if(sequence!==token)return;
-   if(buffer.duration<120)throw Error();
-   source=music.createBufferSource();source.buffer=buffer;
-   // Matching bars in the supplied recording, measured at 11,025 samples/s.
-   source.loop=true;source.loopStart=41;source.loopEnd=41+849177/11025;
-   source.connect(bus);source.start();return;
-  }catch{if(sequence!==token)return}
+   if(music.state!=='running')music.resume().catch(()=>{});
+   const buffer=await decode(url);
+   pending.delete(url);
+   if(token!==sequence)return;
+   if(!buffer)throw Error('Audio decode failed');
+   const node=music.createBufferSource(),gain=music.createGain();
+   node.buffer=buffer;node.loop=true;
+   if(next){
+    const {start,end,hz}=next.meta;
+    node.loopStart=start/hz;node.loopEnd=Math.min(buffer.duration,end/hz);
+   }else if(id&&buffer.duration>=120){
+    node.loopStart=41;node.loopEnd=41+849177/11025;
+   }
+   node.connect(gain);gain.connect(bus);
+   node.onended=()=>{node.disconnect();gain.disconnect()};
+   // Both sources use the same audio clock. Keep the previous cue until this one starts.
+   const now=music.currentTime;
+   gain.gain.setValueAtTime(0,now);gain.gain.linearRampToValueAtTime(1,now+.006);
+   node.start(now);release(source,now);
+   source={node,gain};playingURL=url;track.pause();return;
+  }catch{if(token!==sequence)return}
  }
- track.src=url;track.play().catch(()=>{});
+ track.src=url;
+ try{
+  await track.play();
+  if(token!==sequence){if(track.getAttribute('src')===url)track.pause();return}
+  if(source)release(source,music.currentTime);
+  source=null;playingURL=url;
+ }catch{}
+}
+function startRoom(id){
+ stopMusic();warmClick();
+ theme(id,'room');
+ if(localStorage.frontierIntro==='off'||localStorage.frontierIntro==='vs')warm(id,'battle');
+ else if(cue(id,'room')?.url!==cue(id,'encounter')?.url)warm(id,'encounter');
 }
 const bosses=['Red','Cynthia'],stats=['HP','Attack','Defense','Speed','Sp. Atk','Sp. Def'];
 let boss=0,seed,emu,pace,ram=-1,tick,files,names,phase=0,round=0,speed=Number(localStorage.frontierRate)||1;
@@ -87,22 +159,31 @@ async function menu(){
  $('rule').value=localStorage.frontierRule||'0';
  $('rule').onchange=()=>localStorage.frontierRule=$('rule').value;
  if($('rule').selectedOptions[0]?.disabled)$('rule').value=0;
+ if($('introMode')){
+  $('introMode').hidden=!hasIntros(build);
+  $('introMode').value=localStorage.frontierIntro||'full';
+  $('introMode').onchange=()=>localStorage.frontierIntro=$('introMode').value;
+ }
  $('practice').onclick=()=>{$('random').click();boot(false)};
  $('resume').hidden=$('backup').hidden=!save;
- $('resume').textContent=save?'Resume · '+bosses[save.opponent]+' · Round '+save.round+(save.phase===2?' · Rewards':save.phase===6?' · Arena':''):'';
+ $('resume').textContent=save?'Resume · '+bosses[save.opponent]+' · Round '+save.round+(save.phase===2?' · Rewards':save.phase===6?' · Arena':save.phase===7?' · Intro':''):'';
  $('go').textContent=save?'New Frontier':'Start Frontier';
  $('resume').onclick=()=>{choose(save.boss);$('seed').value=save.seed;boot(true,save)};
  $('go').onclick=()=>{if(!save||confirm('Replace your saved Frontier run?'))boot(true)};
 }
 async function boot(frontier,save){
  if(starting||emu)return;
- if(save&&(!bosses[save.boss]||!bosses[save.opponent]))return say('Import Frontier-Game-v4.zip to resume this run.');
+ if(save&&(!bosses[save.boss]||!bosses[save.opponent]))return say('Import Frontier-Game-v6.zip to resume this run.');
  seed=Number($('seed').value);
  if(!Number.isInteger(seed)||seed<=0||seed>4294967295)return say('Enter a seed between 1 and 4294967295.');
  activeBuild=save?.build||build;v2=modern(activeBuild);
  rule=v2?(save?.rule??Number($('rule').value)):0;
  if(loaded!==activeBuild||!dex.species){files=null;loaded=activeBuild}
- starting=true;$('update').hidden=true;$('pad').inert=true;$('team').disabled=true;$('game').classList.remove('ended');theme(save?.opponent??boss);$('menu').hidden=true;$('game').hidden=false;$('shop').hidden=true;$('pad').hidden=false;
+ starting=true;$('update').hidden=true;$('pad').inert=true;$('team').disabled=true;$('game').classList.remove('ended');
+ // Unlock on gesture. The arena cue follows the actual opponent reported by the ROM.
+ if(!hasIntros(activeBuild)||save?.phase===1)theme(save?.opponent??boss,'battle');
+ else if(AudioEngine){if(!music){music=new AudioEngine();bus=music.createGain();bus.connect(music.destination);sound()}music.resume().catch(()=>{})}
+ $('menu').hidden=true;$('game').hidden=false;$('shop').hidden=true;$('pad').hidden=false;
  $('exit').disabled=true;say('Loading Emerald…');document.body.classList.add('playing');
  try{
   const f=await (files??=load()),rom=f.bytes,cfg=new DataView(rom.buffer,f.index);
@@ -128,6 +209,7 @@ $('daily').onclick=()=>{const n=dailySeed(today());choose(n%bosses.length);$('se
 $('copy').onclick=()=>navigator.clipboard.writeText(String(seed)).then(()=>say('Copied '+seed),()=>say(String(seed)));
 async function stop(failed=false){
  if(closing||busy||starting)return;
+ releaseKeys();
  closing=true;$('exit').disabled=true;$('pad').inert=true;$('team').disabled=true;$('shop').inert=true;
  for(let i=0;reading&&i<80;i++)await new Promise(resolve=>setTimeout(resolve,20));
  if(saver){
@@ -138,7 +220,7 @@ async function stop(failed=false){
  }
  $('shop').inert=false;
  
- stopMusic();clearInterval(tick);pace?.stop();pace=null;
+ intro.cancel();stopMusic();clearInterval(tick);pace?.stop();pace=null;
  if(emu)await emu.exit();for(const c of contexts.splice(0))if(c.state!=='closed')await c.close();emu=null;phase=round=0;ram=-1;positionPanel();
  document.body.classList.remove('playing');$('update').hidden=false;await menu();closing=false;$('menu').hidden=false;$('game').hidden=true;$('round').textContent='';say('');
 }
@@ -166,16 +248,36 @@ function poll(){
   if(dock&&!reading&&Date.now()-lastRead>480&&!$('match').querySelector('select:focus'))inspectTeam(true);
   return;
  }
- const active=p===6||p===1;
+ const active=p===6||p===1||p===7;
  $('fight').hidden=p!==6;
  $('team').textContent=p===6?'Lineup':'Team';
- if(!active)stopMusic();
- else if(round!==0&&round!==r)theme(b.getUint8(22));
+ if(!active){intro.cancel();stopMusic();}
+ else if(!hasIntros(activeBuild)&&round!==0&&round!==r)theme(b.getUint8(22),'battle');
+ else if(hasIntros(activeBuild)&&p===6)startRoom(b.getUint8(22));
  $('game').classList.toggle('ended',!active);
+ if(p!==phase)releaseKeys();
  phase=p;round=r;updateControls();positionPanel();say('');$('round').textContent=bosses[b.getUint8(22)]+' · Round '+r;
- $('shop').hidden=active;$('pad').hidden=!active;document.body.classList.toggle('playing',active);
+ $('shop').hidden=active;$('pad').hidden=!active||p===7;document.body.classList.toggle('playing',active);
  if(saver){if(p===3)$('exit').textContent='Menu';saver.flush()}
  if(p===6){say('Lineup to reorder · Walk up and press A or tap Battle');return}
+ if(p===7){
+  const bid=b.getUint8(22),info=media('dialogues.json')?.[bid];
+  const protag=media('protags.json')?.[info?.protag];
+  const rec=media('roster.json')?.[bid-2];
+  const bossArtUrl=rec?'data:image/png;base64,'+rec.art:media(bosses[bid].toLowerCase()+'.png');
+  const mode=localStorage.frontierIntro||'full';
+  warmClick();
+  if(mode==='full'&&!cue(bid,'encounter')&&!playingURL&&cue(bid,'room'))startRoom(bid);
+  warm(bid,'battle');
+  intro.play({
+   bossId:bid,info,font:media("dialogue-font.json"),protag,bossArtUrl,mode,
+   onPage:pageClick,
+   onEncounterMusic:()=>theme(bid,'encounter'),
+   onBattleMusic:()=>theme(bid,'battle'),
+   onStartBattle:()=>{if(emu&&box().getUint8(23)===7)box().setUint8(25,10)}
+  });
+  return;
+ }
  if(p===2){member=offer=0;mode='swap';rewards();$('shop').scrollIntoView()}
  else if(p!==1){$('shop').innerHTML='<h2>'+({3:'Defeat',4:'Victory',5:'Team unavailable'}[p]||'Battle ended')+'</h2><button class="wide primary">Back to menu</button>';$('shop').innerHTML+='<div class="tabs"><button id="retry">Retry</button><button id="another">Random team</button><button id="today">Daily</button></div>';
  $('shop').querySelector('button').onclick=()=>stop();
@@ -204,8 +306,21 @@ for(const el of document.querySelectorAll('[data-key]')){
  el.oncontextmenu=e=>e.preventDefault();
 }
 const keyboard={ArrowUp:'up',ArrowLeft:'left',ArrowDown:'down',ArrowRight:'right',z:'a',x:'b',a:'l',s:'r',Enter:'start'};
-for(const event of ['keydown','keyup'])window.addEventListener(event,e=>{
- const k=keyboard[e.key];if(starting||closing||!emu||![1,6].includes(phase)||!k||document.querySelector('dialog').open)return;e.preventDefault();if(event==='keyup')saver?.changed();if(!e.repeat)emu[event==='keydown'?'pressDown':'pressUp'](k)
+const heldKeys=new Set();
+function releaseKeys(){
+ for(const key of heldKeys)emu?.pressUp(key);
+ heldKeys.clear();
+}
+window.addEventListener('blur',releaseKeys);
+window.addEventListener('keydown',e=>{
+ const k=keyboard[e.key];
+ if(starting||closing||!emu||![1,6].includes(phase)||!Object.hasOwn(keyboard,e.key)||document.querySelector('dialog').open)return;
+ e.preventDefault();
+ if(!e.repeat&&!heldKeys.has(k)){heldKeys.add(k);emu.pressDown(k)}
+});
+window.addEventListener('keyup',e=>{
+ const k=keyboard[e.key];
+ if(heldKeys.delete(k)){e.preventDefault();emu?.pressUp(k);saver?.changed()}
 });
 const contexts=[];let muted=localStorage.frontierMute==='1';
 $('volume').value=localStorage.frontierVolume??30;
