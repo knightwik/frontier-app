@@ -1,8 +1,18 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v15.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v16.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
+
+## v16 · Checkpoint 18
+
+Use Check update → Apply update → Import v16 and choose `Frontier-Game-v16.zip`. Existing runs keep their original ROM (`v17.js` preserved for v15 saves).
+
+- **Tiered Recruit Swap Costs (1–3 BP):** Recruiting a Pokémon in the Rewards Shop now scales with Smogon competitive tiers — **3 BP** for top meta (`AG`, `Uber`, `OU`, `UUBL`), **2 BP** for mid meta (`UU`, `RUBL`, `RU`, `NUBL`), and **1 BP** for lower tiers (`NU`, `PU`, `ZU`, `NFE`, `LC`), with color-coded tier + BP badges on every offer card.
+- **Flawless Victory +5 BP Bonus:** Winning a boss battle with all 6 Pokémon surviving (0 fainted) awards **+5 bonus BP** (`11 BP` total) in both the in-battle victory text and the Rewards Shop.
+- **Compact Red Enemy Team Strip & Auto-Mega Single Foe:** Replaced the opponent dropdown with a compact red-tinted enemy team strip directly beneath your team strip at the same full width. When the opponent only has one Mega Stone holder, the `Foe Mega` toggle is hidden and Mega Evolution is assumed ON from the start.
+- **EV/IV 510 Cap Fix & Seed Randomize on Exit:** Fixed the Train tab blocking `Apply EV / IV changes` on Pokémon spawned with 510 EVs (`508` → `510` cap). Clicking **Save & exit** now randomizes the menu seed and starting boss.
+- **Full 153-Boss Sprite Audit & Fixes:** Fixed all 5 mismatched boss sprites uncovered across the full roster — **Colress** (Black 2 OW `228`), **Byron & Candice** (Platinum OW swap `111`/`110`), **N** (Black 2 OW `109`), and **Marlon** (Black 2 battle portrait `119`).
 
 ## v15 · Checkpoint 17
 

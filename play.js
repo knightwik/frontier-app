@@ -3,7 +3,7 @@ import {backups} from './backup.js';
 import {controls} from './touch.js';
 import {createIntroController} from './intro.js';
 let v2=false,activeBuild,rule=0,dex={},loaded;
-import {media,readRom,build,prepare,modern,latest,expanded,soundtrack,hasIntros,hasItemShop,hasCustomTrain,hasNatureShop,readDex} from './install.js';
+import {media,readRom,build,prepare,modern,latest,expanded,soundtrack,hasIntros,hasItemShop,hasCustomTrain,hasNatureShop,hasTieredSwap,readDex} from './install.js';
 import './offline.js';
 let saver=null,starting=false,closing=false;
 const intro=createIntroController();
@@ -306,7 +306,7 @@ async function stop(failed=false){
  clearTimeout(shopFadeTimer);shopFadeTimer=null;$('game').classList.remove('fadingOut');$('shop').classList.remove('fadingIn');
  intro.cancel();stopMusic();clearInterval(tick);pace?.stop();pace=null;
  if(emu)await emu.exit();for(const c of contexts.splice(0))if(c.state!=='closed')await c.close();emu=null;phase=round=0;ram=-1;positionPanel();
- document.body.classList.remove('playing');$('update').hidden=false;await menu();closing=false;$('menu').hidden=false;$('game').hidden=true;$('round').textContent='';say('');
+ document.body.classList.remove('playing');$('update').hidden=false;applySeed(randSeed(),true);await menu();closing=false;$('menu').hidden=false;$('game').hidden=true;$('round').textContent='';say('');
 }
 $('exit').onclick=()=>phase===3?clearRun().then(()=>stop(true)):stop();
 const updateControls=controls(()=>({emu,box,v2,phase,saver}));
@@ -599,7 +599,7 @@ function renderTrainUI(m,mDet){
  const d=syncTrainDraft(m),bs=dex.species?.[m.id]?.stats||{};
  const order=[0,1,2,4,5,3]; // In-game Summary order: HP, Atk, Def, SpA, SpD, Spe
  const labels=['HP','Atk','Def','Spe','SpA','SpD'],keys=['hp','atk','def','spe','spa','spd'];
- const total=d.evs.reduce((a,b)=>a+b,0),rem=508-total;
+ const total=d.evs.reduce((a,b)=>a+b,0),rem=510-total;
  const changed=d.evs.some((v,i)=>v!==m.ev[i])||d.ivs.some((v,i)=>v!==m.iv[i]);
  const rows=order.map(gi=>{
   const base=bs[keys[gi]],curV=statVal(base,m.iv[gi],m.ev[gi],gi,mDet.natIdx),newV=statVal(base,d.ivs[gi],d.evs[gi],gi,mDet.natIdx),diff=newV-curV;
@@ -617,9 +617,9 @@ function renderTrainUI(m,mDet){
  const hasHP=m.moves.some(id=>moveName(id)==='Hidden Power');
  const hpType=hpTypes[Math.floor(d.ivs.reduce((s,v,j)=>s+((v&1)<<j),0)*15/63)];
  return '<div class="trainBox"><div class="trainTop"><b>EV / IV Stat Screen</b><div class="trainBtns"><button type="button" data-tact="clearEv">Clear EVs</button><button type="button" data-tact="maxIv">Max IVs (31)</button><button type="button" data-tact="reset">Reset</button></div></div>'+
-  '<div class="evHud"><small>EVs '+total+' / 508</small><span class="evMeter"><i style="width:'+Math.min(100,Math.round(100*total/508))+'%"></i></span><small class="evRem'+(rem===0?' full':'')+'">'+(rem>0?rem+' left':'Maxed')+'</small></div>'+
+  '<div class="evHud"><small>EVs '+total+' / 510</small><span class="evMeter"><i style="width:'+Math.min(100,Math.round(100*total/510))+'%"></i></span><small class="evRem'+(rem<=2?' full':'')+'">'+(rem>0?rem+' left':'Maxed')+'</small></div>'+
   '<div class="tRows">'+rows+'</div>'+(hasHP?'<div class="hpTag">Hidden Power type: <b>'+hpType+'</b></div>':'')+'</div>'+
-  button('setstats',changed?'Apply EV / IV changes · 1 BP':'Adjust any EV or IV above · 1 BP',false,!changed||total>508);
+  button('setstats',changed?'Apply EV / IV changes · 1 BP':'Adjust any EV or IV above · 1 BP',false,!changed||total>510);
 }
 function bindTrainEvents(m,mDet){
  const boxEl=$('shop').querySelector('.trainBox');if(!boxEl)return;
@@ -627,13 +627,13 @@ function bindTrainEvents(m,mDet){
  const keys=['hp','atk','def','spe','spa','spd'];
  const hpTypes='Fighting Flying Poison Ground Rock Bug Ghost Steel Fire Water Grass Electric Psychic Ice Dragon Dark'.split(' ');
  const updateDom=()=>{
-  const total=d.evs.reduce((a,b)=>a+b,0),rem=508-total;
+  const total=d.evs.reduce((a,b)=>a+b,0),rem=510-total;
   const changed=d.evs.some((v,i)=>v!==m.ev[i])||d.ivs.some((v,i)=>v!==m.iv[i]);
   const hud=boxEl.querySelector('.evHud');
   if(hud){
-   hud.children[0].textContent='EVs '+total+' / 508';
-   hud.querySelector('.evMeter i').style.width=Math.min(100,Math.round(100*total/508))+'%';
-   const rEl=hud.querySelector('.evRem');rEl.textContent=rem>0?rem+' left':'Maxed';rEl.classList.toggle('full',rem===0);
+   hud.children[0].textContent='EVs '+total+' / 510';
+   hud.querySelector('.evMeter i').style.width=Math.min(100,Math.round(100*total/510))+'%';
+   const rEl=hud.querySelector('.evRem');rEl.textContent=rem>0?rem+' left':'Maxed';rEl.classList.toggle('full',rem<=2);
   }
   for(const row of boxEl.querySelectorAll('.tRow')){
    const gi=+row.dataset.gi,base=bs[keys[gi]];
@@ -652,12 +652,12 @@ function bindTrainEvents(m,mDet){
   const hpEl=boxEl.querySelector('.hpTag b');
   if(hpEl)hpEl.textContent=hpTypes[Math.floor(d.ivs.reduce((s,v,j)=>s+((v&1)<<j),0)*15/63)];
   const apply=$('shop').querySelector('[data-shop="setstats"]');
-  if(apply){apply.disabled=!changed||total>508;apply.textContent=changed?'Apply EV / IV changes · 1 BP':'Adjust any EV or IV above · 1 BP'}
+  if(apply){apply.disabled=!changed||total>510;apply.textContent=changed?'Apply EV / IV changes · 1 BP':'Adjust any EV or IV above · 1 BP'}
  };
  const setEv=(gi,val)=>{
   val=Math.max(0,Math.min(252,Math.floor(Number(val)||0)));
   const other=d.evs.reduce((s,v,i)=>s+(i===gi?0:v),0);
-  d.evs[gi]=Math.min(val,Math.max(0,508-other));
+  d.evs[gi]=Math.min(val,Math.max(0,510-other));
   updateDom();
  };
  const setIv=(gi,val)=>{
@@ -803,18 +803,34 @@ function renderEvolveUI(m,mDet,evos,points){
   button('evolve',points>=2?'Evolve '+m.name+' → '+nxtName+' · 2 BP':'Need 2 BP to evolve (bank unused BP)',false,points<2);
 }
 async function rewards(){
- const b=box(),points=b.getUint8(24),canItem=typeof hasItemShop==='function'&&hasItemShop(activeBuild),canTrain=typeof hasCustomTrain==='function'&&hasCustomTrain(activeBuild),canNature=typeof hasNatureShop==='function'&&hasNatureShop(activeBuild);
+ const b=box(),points=b.getUint8(24),canItem=typeof hasItemShop==='function'&&hasItemShop(activeBuild),canTrain=typeof hasCustomTrain==='function'&&hasCustomTrain(activeBuild),canNature=typeof hasNatureShop==='function'&&hasNatureShop(activeBuild),tiered=typeof hasTieredSwap==='function'&&hasTieredSwap(activeBuild);
  if(mode==='item'&&!canItem)mode='swap';
  if(mode==='evolve'&&!canTrain)mode='swap';
  if(mode==='nature'&&!canNature)mode='swap';
- const grid=(start,key,chosen)=>'<div class="grid">'+stats.map((_,i)=>{const m=readSlot(i+start),d=readDetails(start+i);const art=dex.species?.[m.id]?.art?.[+!!d.shiny];return button(key+i,shinyMark(d.shiny)+(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+(m.name||'Taken'),i===chosen,!m.name)}).join('')+'</div>';
+ const swapMeta=id=>{
+  if(!tiered)return {cost:1,tier:''};
+  const info=popularMoves.t?.[id];
+  return {cost:info?.[0]||1,tier:info?.[1]||''};
+ };
+ const grid=(start,key,chosen)=>'<div class="grid">'+stats.map((_,i)=>{
+  const m=readSlot(i+start),d=readDetails(start+i);
+  const art=dex.species?.[m.id]?.art?.[+!!d.shiny];
+  let badge='';
+  if(start===6&&m.name&&tiered){
+   const {cost,tier}=swapMeta(m.id);
+   badge='<span class="tierPill t'+cost+'">'+(tier?tier+' · ':'')+cost+' BP</span>';
+  }
+  return button(key+i,shinyMark(d.shiny)+(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+(m.name||'Taken')+badge,i===chosen,!m.name);
+ }).join('')+'</div>';
  const m=readSlot(member),mDet=readDetails(member);
  let controls='';
  if(points&&mode==='swap'){
   if(!readSlot(offer+6).name)offer=stats.findIndex((_,i)=>readSlot(i+6).name);
   const offMon=readSlot(6+offer),offDet=readDetails(6+offer);
+  const {cost:offCost,tier:offTier}=offMon.name?swapMeta(offMon.id):{cost:1,tier:''};
+  const swapLbl=points>=offCost?'Replace '+m.name+' with '+offMon.name+' · '+offCost+' BP'+(offTier?' ('+offTier+')':''):'Need '+offCost+' BP to recruit '+offMon.name+(offTier?' ('+offTier+')':'');
   controls='<div class="row"><h3>Recruit</h3>'+button('roll','Reroll · 1 BP')+'</div>'+grid(6,'o',offer)+
-   (offMon.name?monCard(offMon,offDet,canItem)+button('swap','Replace '+m.name+' with '+offMon.name+' · 1 BP'):'');
+   (offMon.name?monCard(offMon,offDet,canItem)+button('swap',swapLbl,false,points<offCost):'');
  }else if(points&&mode==='train'){
   if(canTrain){
    controls=renderTrainUI(m,mDet);

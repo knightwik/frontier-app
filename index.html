@@ -13,6 +13,10 @@ main{max-width:640px;margin:auto}#screen{position:relative;overflow:hidden;aspec
 .bpBadge small{font-size:11px;font-weight:900;letter-spacing:.08em;color:#d6fa95;text-transform:uppercase;margin:0}
 .bpBadge.empty{border-color:#4b4466;box-shadow:none;background:#1a1728;opacity:.75}
 .bpBadge.empty strong,.bpBadge.empty small{color:#a8a0c2}
+.tierPill{display:inline-block;margin:4px auto 0;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.03em;line-height:1.35;white-space:nowrap}
+.tierPill.t3{background:rgba(245,207,89,.2);border:1px solid rgba(245,207,89,.6);color:#ffe484}
+.tierPill.t2{background:rgba(116,196,255,.18);border:1px solid rgba(116,196,255,.5);color:#a4dcff}
+.tierPill.t1{background:rgba(124,245,164,.14);border:1px solid rgba(124,245,164,.42);color:#9bf5b9}
 .shopMusic{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#c7bede}
 .shopMusic span{color:#ddfd94;font-weight:700}
 #shopTrack{min-height:30px;height:30px;padding:2px 8px;margin:0;width:auto;max-width:210px;font-size:12px;background:#1a1729;border:1px solid #484066;border-radius:8px;color:#eae4fb}
@@ -141,11 +145,22 @@ body.docked header{margin-bottom:10px}
 #match .strike.mega{color:#e2c6ff;background:rgba(216,180,254,.16);border-color:rgba(216,180,254,.55)}
 #match .strike.sure.mega{color:#1b1030;background:#d8b4fe;border-color:#d8b4fe}
 #match .megaNote{color:#d8b4fe;font-weight:700}
-#match .target{display:flex;gap:7px}
-#match .target select{margin:0;min-width:0;flex:1}
-#match .target .foeMega{flex:none;white-space:nowrap;font-size:13px;padding:0 10px}
+#match .target{display:flex;align-items:center;gap:7px;margin:2px 0 8px}
+#match .target .field{flex:1;padding:0 4px;text-align:left;font-size:12.5px;color:#cfc7e4}
+#match .target button{flex:none;min-height:32px;padding:4px 12px;font-size:13px}
+#match .target .foeMega{white-space:nowrap}
 #match .target .foeMega[aria-pressed=true]{background:#3a2763;border-color:#d8b4fe;color:#f3e8ff}
-#match .target option.out{color:#8a82a4}
+#match .roster.foes{margin:0 0 8px;gap:5px}
+#match .roster.foes button{background:rgba(239,68,68,.10);border-color:rgba(248,113,113,.32);padding:5px 4px 5px;border-radius:10px;font-size:11.5px}
+#match .roster.foes button:hover{background:rgba(239,68,68,.17);border-color:rgba(248,113,113,.5)}
+#match .roster.foes button[aria-pressed=true]{background:rgba(239,68,68,.24);border-color:#ff9080;box-shadow:inset 0 0 0 1px #ff9080}
+#match .roster.foes button.out{opacity:.42;filter:grayscale(.75)}
+#match .roster.foes .portrait,#match .roster.foes img{width:34px;height:34px}
+#match .roster.foes .portrait{margin:-2px auto 1px}
+#match .roster.foes img.held{width:17px;height:17px;right:-7px;bottom:-1px}
+#match .roster.foes .rname{font-size:11px;margin-top:1px}
+#match .roster.foes .hpbar.mini{height:12px;margin:3px 1px 0}
+#match .roster.foes .hpbar.mini span{font-size:9.5px;line-height:9px}
 #match .arenaAct button{flex:1;min-height:38px;font-size:13px}
 #match .roster button.lead:not([aria-pressed=true]){border-color:#ddfd94aa}
 #match .swapHint{color:#ddfd94;font-weight:700}
@@ -175,7 +190,7 @@ body.docked header{margin-bottom:10px}
 dialog{width:min(98vw,680px);padding:6px}
 dialog #close{min-height:36px;margin:0 0 5px}
 @media(min-width:1150px){#match .roster{grid-template-columns:repeat(6,minmax(0,1fr))}#match .roster button{font-size:12.5px;padding:9px 5px 8px}#match .column{padding:12px}#match .attack strong{font-size:20px}#match .attack .range{font-size:13px}#match .attack .hit,#match .attack .ko{font-size:14px}}
-@media(min-width:1480px){body.docked{grid-template-columns:minmax(560px,.92fr) minmax(720px,1.26fr);gap:22px;padding:14px 24px}#match .roster .portrait,#match .roster img{width:58px;height:58px}#match .roster button{font-size:13px;padding:10px 6px 8px}}
+@media(min-width:1480px){body.docked{grid-template-columns:minmax(560px,.92fr) minmax(720px,1.26fr);gap:22px;padding:14px 24px}#match .roster .portrait,#match .roster img{width:58px;height:58px}#match .roster button{font-size:13px;padding:10px 6px 8px}#match .roster.foes .portrait,#match .roster.foes img{width:38px;height:38px}#match .roster.foes button{font-size:12px;padding:6px 5px}}
 @media(max-width:530px){
  #match{padding:6px}#match .both{gap:5px}#match .column{padding:7px}
  #match details.attack{padding:0 7px}
@@ -380,10 +395,10 @@ body.arena #tools #fight{min-width:72px}
 </style></head><body>
 <main><header><b><i>◆</i> Frontier</b><div><button id="mute">Mute</button><input type="range" id="volume" aria-label="Volume" max="100" value="30"></div></header><button id="update">Check update</button>
 <section id="importBox"><div class="tag">First launch</div><h1>Import game</h1>
-<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v15.zip from Files. Leave it zipped.</p>
+<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v16.zip from Files. Leave it zipped.</p>
 <label class="primary" id="choose">Choose ZIP<input type="file" id="import" accept=".zip,application/zip,application/x-zip-compressed" disabled></label>
 <button hidden id="cancelImport">Cancel</button><p id="importStatus" role="status">The game and your saved run stay on this device.</p></section>
-<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v15 · Battle Points (BP) victory &amp; shop HUD</button><button id="resume" hidden class="primary wide"></button>
+<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v16 · Tiered BP swap, +5 flawless bonus, red foe strip &amp; sprite fixes</button><button id="resume" hidden class="primary wide"></button>
 <section class="hero"><div class="tag" id="heroTag">Frontier Gauntlet · 153 Bosses</div><h1 id="title">Frontier</h1><small id="caption">Starting boss · Lv. 100 Singles</small><img id="portrait"  alt=""></section>
 <div class="bossPick"><select aria-label="Starting boss" id="opponent" hidden></select><button id="randBoss" title="Random starting boss">Random boss</button></div>
 <section><select aria-label="Battle mechanic" id="rule"><option value="0">Classic</option><option value="1">Mega Evolution</option><option value="2">Dynamax</option><option value="3">Terastallization</option><option value="4">Z-Moves</option></select>

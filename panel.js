@@ -235,8 +235,10 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   return m;
  }
  const foeCanMega=f=>rule===1&&!foeAlreadyMega&&!f.megaPreview&&f.gimmick!==1&&!isMegaName(f.name)&&!!megaInfo(f.name,f.item);
+ const foeMegaCount=team.slice(6).filter(x=>x.max&&foeCanMega(x)).length;
  function effectiveFoe(f0,allyRef){
-  if(foeMega&&foeCanMega(f0)){
+  const simMega=foeMegaCount===1?true:foeMega;
+  if(simMega&&foeCanMega(f0)){
    const mf=applyMegaTo(f0,allyRef);
    if(mf)return mf;
   }
@@ -281,7 +283,7 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
  }
  function draw(keepDealt=true,keepTaken=true){
   const [a,o]=pairWithFoe(team[mine],team[theirs]);
-  const canFoeMega=foeCanMega(team[theirs]);
+  const showFoeMegaToggle=foeMegaCount>1&&foeCanMega(team[theirs]);
   Object.assign(selection,{mine,theirs,crit,foeMega});
   const cols=panel.querySelectorAll('.both .column');
   const openDealt=keepDealt&&cols[0]?[...cols[0].querySelectorAll('details')].map(d=>d.open):[];
@@ -294,14 +296,18 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   }
   const foes=team.slice(6).map((m,i)=>({m,idx:i+6})).filter(x=>x.m.max).sort((x,y)=>(y.m.hp>0)-(x.m.hp>0)||x.idx-y.idx);
   const column=(p,q,label,note='')=>'<div class="column"><h3>'+label+'</h3>'+info(p,note)+p.moves.map((id,i)=>row(p,q,id,i).content).join('')+'</div>';
-  const foeMegaBtn=canFoeMega?'<button id="foeMega" class="foeMega" aria-pressed="'+foeMega+'" title="Simulate opponent Mega Evolution">Foe Mega</button>':'';
+  const foeMegaBtn=showFoeMegaToggle?'<button id="foeMega" class="foeMega" aria-pressed="'+foeMega+'" title="Simulate opponent Mega Evolution">Foe Mega</button>':'';
+  const foeStrip='<div class="grid roster foes">'+foes.map(({m,idx})=>{
+   const disp=foeCanMega(m)&&(foeMegaCount===1||foeMega)?megaInfo(m.name,m.item)?.name||m.name:m.name;
+   return '<button class="'+(m.hp?'':'out')+'" data-theirs="'+idx+'" aria-pressed="'+(idx===theirs)+'">'+shinyCorner(m)+art(m)+'<span class="rname">'+disp+'</span>'+hpBar(m,true)+'</button>';
+  }).join('')+'</div>';
   panel.innerHTML='<div class="grid roster">'+team.slice(0,6).map((m,i)=>'<button class="'+(m.hp?'':'out')+'" data-mine="'+i+'" aria-pressed="'+(i===mine)+'">'+shinyCorner(m)+art(m)+'<span class="rname">'+m.name+'</span>'+hpBar(m,true)+'<span class="rstat">'+speed(m)+'</span></button>').join('')+'</div>'+
-   '<div class="target"><select aria-label="Opponent">'+foes.map(({m,idx})=>'<option class="'+(m.hp?'':'out')+'" value="'+idx+'" '+(idx===theirs?'selected':'')+'>'+(m.hp?m.name+' · '+hp(m):m.name+' · 0%')+'</option>').join('')+'</select>'+foeMegaBtn+'<button id="crit" aria-pressed="'+crit+'">Crit</button></div>'+
-   '<small class="field">'+['Speed '+a.speed+' vs '+o.speed,a.weather,terrain,trick?'Trick Room':''].filter(Boolean).join(' · ')+'</small>'+
+   foeStrip+
+   '<div class="target"><small class="field">'+['Speed '+a.speed+' vs '+o.speed,a.weather,terrain,trick?'Trick Room':''].filter(Boolean).join(' · ')+'</small>'+foeMegaBtn+'<button id="crit" aria-pressed="'+crit+'">Crit</button></div>'+
    '<div class="both">'+column(a,o,'Dealt',mineBadge.note)+column(o,a,'Taken')+'</div>'+
-   '<details class="key"><summary>How to read damage</summary>Bold numbers show average non-crit damage on hit with the range below. Hit chance and KO chance (factoring in accuracy and weighted crit probability) appear on the right. Color-coded Fast / Slow / Tie pills show turn order. Delayed moves (Future Sight, Doom Desire) do not trigger top KO badges. Purple M·KO / M·KO? badges show KOs only possible after Mega Evolution (and M·Fast when Mega flips speed order). Foe Mega defaults on whenever the opponent holds its Mega Stone. Bench Intimidate auto-applies −1 Atk on switch-in.</details>';
+   '<details class="key"><summary>How to read damage</summary>Bold numbers show average non-crit damage on hit with the range below. Hit chance and KO chance (factoring in accuracy and weighted crit probability) appear on the right. Color-coded Fast / Slow / Tie pills show turn order. Delayed moves (Future Sight, Doom Desire) do not trigger top KO badges. Purple M·KO / M·KO? badges show KOs only possible after Mega Evolution (and M·Fast when Mega flips speed order). Single enemy Mega Stone holders are automatically simulated as Mega. Bench Intimidate auto-applies −1 Atk on switch-in.</details>';
   for(const el of panel.querySelectorAll('[data-mine]'))el.onclick=()=>{const next=+el.dataset.mine,same=next===mine;mine=next;draw(same,true)};
-  panel.querySelector('select').onchange=e=>{const next=+e.target.value,same=next===theirs;theirs=next;e.target.blur();draw(true,same)};
+  for(const el of panel.querySelectorAll('[data-theirs]'))el.onclick=()=>{const next=+el.dataset.theirs,same=next===theirs;theirs=next;draw(true,same)};
   const fm=panel.querySelector('#foeMega');if(fm)fm.onclick=()=>{foeMega=!foeMega;draw(true,true)};
   panel.querySelector('#crit').onclick=()=>{crit=!crit;draw(true,true)};
   const newCols=panel.querySelectorAll('.both .column');
