@@ -64,7 +64,7 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   return ['HP','Atk','Def','Spe','SpA','SpD'][i]+' '+(base??'–')+' / '+v+' / '+m.iv[i];
  };
  const nature='Hardy Lonely Brave Adamant Naughty Bold Docile Relaxed Impish Lax Timid Hasty Serious Jolly Naive Modest Mild Quiet Bashful Rash Calm Gentle Sassy Careful Quirky'.split(' ');
- const info=m=>'<div><div class="monHead"><b>'+m.name+'</b>'+hpBar(m)+'</div><small>'+[(m.typesOverride||dex.species?.[m.id]?.types)?.join('/'),status(m),tag(m),m.megaPreview?'Mega preview':'',m.intimidated?'Intimidate':'',m.seeded?'Leech Seed':'',m.active&&m.flags&2?'Confused':'',m.entry?'Entry −'+(100*m.entry/m.max).toFixed(1)+'%':'',m.sub?"Substitute":"",rule===3?'Tera '+m.tera:'',m.gimmick===4?'Dynamax':m.gimmick===5?'Terastallized':'',m.screen&1?'Reflect':'',m.screen&2?'Light Screen':'',m.screen&32?'Veil':'',m.screen&16?'Tailwind':''].filter(Boolean).join(' · ')+'</small><details><summary>'+m.ability+' · '+(m.item||'No item')+'</summary><p>'+(m.abilityData?.text||'')+'</p><p>'+(m.itemData?.text||'')+'</p><small>Lv. 100 · '+nature[m.nature]+'<br>Base / EV / IV</small>'+m.ev.map((v,i)=>statLine(m,v,i)).join('<br>')+'</details></div>';
+ const info=(m,note='')=>'<div><div class="monHead"><b>'+m.name+'</b>'+hpBar(m)+'</div><small>'+[(m.typesOverride||dex.species?.[m.id]?.types)?.join('/'),status(m),tag(m),m.megaPreview?'Mega preview':'',note?'<span class="megaNote">'+note+'</span>':'',m.intimidated?'Intimidate':'',m.seeded?'Leech Seed':'',m.active&&m.flags&2?'Confused':'',m.entry?'Entry −'+(100*m.entry/m.max).toFixed(1)+'%':'',m.sub?"Substitute":"",rule===3?'Tera '+m.tera:'',m.gimmick===4?'Dynamax':m.gimmick===5?'Terastallized':'',m.screen&1?'Reflect':'',m.screen&2?'Light Screen':'',m.screen&32?'Veil':'',m.screen&16?'Tailwind':''].filter(Boolean).join(' · ')+'</small><details><summary>'+m.ability+' · '+(m.item||'No item')+'</summary><p>'+(m.abilityData?.text||'')+'</p><p>'+(m.itemData?.text||'')+'</p><small>Lv. 100 · '+nature[m.nature]+'<br>Base / EV / IV</small>'+m.ev.map((v,i)=>statLine(m,v,i)).join('<br>')+'</details></div>';
  const cloneMon=m=>({...m,boost:[...m.boost]});
  const intimImmune=new Set(['Clear Body','White Smoke','Full Metal Body','Hyper Cutter','Inner Focus','Oblivious','Own Tempo','Scrappy']);
  function applyIntimidate(src,dst){
@@ -121,12 +121,13 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   const tc=typeColors[moveType]||'140,132,168';
   const rangeText=extra.range&&extra.range!==extra.avg?extra.range:(!statusMove&&!extra.avg&&result!=='—'?result:'');
   const koProb=extra.ko||0;
-  const koText=extra.avg&&!statusMove?koFmt(koProb)+' KO':(statusMove?(moveType||''):'');
-  const koCls='ko'+(extra.avg&&!statusMove?(koProb>=.999999?' sure':koProb>0?' maybe':''):'');
+  const koText=extra.avg&&!statusMove?(extra.survive?'0% KO ('+extra.survive+')':koFmt(koProb)+' KO'):(statusMove?(moveType||''):'');
+  const koCls='ko'+(extra.avg&&!statusMove?(koProb>=.999999?' sure':koProb>0||extra.survive?' maybe':''):'');
   const content='<details class="attack" style="--tc:'+tc+'"><summary><span class="attackName">'+display+'</span><span class="hit">'+chance+' hit</span><strong class="avg">'+(extra.avg||(statusMove?'Status':'—'))+'</strong><span class="'+koCls+'">'+koText+'</span>'+(rangeText?'<span class="range">'+rangeText+'</span>':'')+'</summary><small>'+pp+' · '+detail+'</small>'+ref+'<p>'+(meta.text||'')+'</p>'+(extra.odds?'<p>'+extra.odds+'</p><p>'+extra.effect+'</p><details><summary>Damage rolls</summary>'+extra.rolls+'</details>':'')+'</details>';
   return {content,ko:p.pp[i]&&(meta.priority??0)>=0?Math.min(extra.conditional ? .99 : 1,extra.ko||0):0};
  }
- const alreadyMega=team.slice(0,6).some(x=>x.gimmick===1||(!x.megaPreview&&/-Mega(-[XYZ])?$/.test(x.name)));
+ const isMegaName=n=>/\bMega(?:\s+[XYZ])?$|(?:-Mega(?:-[XYZ])?)$/i.test(n);
+ const alreadyMega=team.slice(0,6).some(x=>!x.megaPreview&&(x.gimmick===1||isMegaName(x.name)));
  function applyMegaTo(src,foeRef){
   const mega=megaInfo(src.name,src.item);
   if(!mega)return null;
@@ -143,31 +144,43 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   m.speed=applySpeedMult(m,stagedSpe);
   return m;
  }
+ function koBadge(m0){
+  if(!m0.hp||!team[theirs].hp)return {arrow:'',badge:null,note:''};
+  const [m,foe]=pairFor(m0,team[theirs]);
+  const arrow=m.speed===foe.speed?' =':(m.speed>foe.speed)===!!trick?' ↓':' ↑';
+  const baseBest=Math.max(...m.moves.map((id,i)=>row(m,foe,id,i,true).ko));
+  let megaBest=0;
+  if(rule===1&&!alreadyMega&&!m0.megaPreview){
+   const foeCopy=cloneMon(team[theirs]);
+   const mMega=applyMegaTo(m0,foeCopy);
+   if(mMega){
+    const [mp,fq]=pairFor(mMega,foeCopy);
+    megaBest=Math.max(...mp.moves.map((id,i)=>row(mp,fq,id,i,true).ko));
+   }
+  }
+  if(baseBest>=.999999)return {arrow,badge:{cls:'sure',text:'KO',tip:'Guaranteed KO'},note:''};
+  if(megaBest>=.999999)return {arrow,badge:{cls:'sure mega',text:'M·KO',tip:'Guaranteed KO only after Mega Evolution'},note:'KO after Mega'};
+  if(baseBest>0)return {arrow,badge:{cls:'',text:'KO?',tip:'Possible KO'},note:''};
+  if(megaBest>0)return {arrow,badge:{cls:'mega',text:'M·KO?',tip:'Possible KO only after Mega Evolution ('+koFmt(megaBest)+')'},note:'KO only after Mega ('+koFmt(megaBest)+')'};
+  return {arrow,badge:null,note:''};
+ }
  function draw(){
   const [a,o]=pairFor(team[mine],team[theirs]);
   Object.assign(selection,{mine,theirs,crit});
   const opened=[...panel.querySelectorAll('details')].map(d=>d.open);
+  const mineBadge=koBadge(team[mine]);
   function speed(m0){
-   if(!m0.hp||!team[theirs].hp)return '';
-   const [m,foe]=pairFor(m0,team[theirs]);
-   const arrow=m.speed===foe.speed?' =':(m.speed>foe.speed)===!!trick?' ↓':' ↑';
-   let best=Math.max(...m.moves.map((id,i)=>row(m,foe,id,i,true).ko));
-   if(rule===1&&!alreadyMega&&!m0.megaPreview){
-    const foeCopy=cloneMon(team[theirs]);
-    const mMega=applyMegaTo(m0,foeCopy);
-    if(mMega){
-     const [mp,fq]=pairFor(mMega,foeCopy);
-     best=Math.max(best,...mp.moves.map((id,i)=>row(mp,fq,id,i,true).ko));
-    }
-   }
-   return arrow+(best>0?'<span class="strike '+(best>=.999999?'sure':'')+'">'+(best>=.999999?'KO':'KO?')+'</span>':'');
+   const r=koBadge(m0);
+   return r.arrow+(r.badge?'<span class="strike '+r.badge.cls+'" title="'+r.badge.tip+'">'+r.badge.text+'</span>':'');
   }
-  const column=(p,q,label)=>'<div class="column"><h3>'+label+'</h3>'+info(p)+p.moves.map((id,i)=>row(p,q,id,i).content).join('')+'</div>';
+  const strikeTxt=s=>[...s].map(c=>c+'\u0336').join('');
+  const foes=team.slice(6).map((m,i)=>({m,idx:i+6})).filter(x=>x.m.max).sort((x,y)=>(y.m.hp>0)-(x.m.hp>0)||x.idx-y.idx);
+  const column=(p,q,label,note='')=>'<div class="column"><h3>'+label+'</h3>'+info(p,note)+p.moves.map((id,i)=>row(p,q,id,i).content).join('')+'</div>';
   panel.innerHTML='<div class="grid roster">'+team.slice(0,6).map((m,i)=>'<button class="'+(m.hp?'':'out')+'" data-mine="'+i+'" aria-pressed="'+(i===mine)+'">'+art(m)+(m.shiny?'✦ ':'')+m.name+hpBar(m,true)+'<small class="rstat">'+speed(m)+'</small></button>').join('')+'</div>'+
-   '<div class="target"><select aria-label="Opponent">'+team.slice(6).map((m,i)=>m.max?'<option value="'+(i+6)+'" '+(i+6===theirs?'selected':'')+'>'+m.name+' · '+hp(m)+'</option>':'').join('')+'</select><button id="crit" aria-pressed="'+crit+'">Crit</button></div>'+
+   '<div class="target"><select aria-label="Opponent">'+foes.map(({m,idx})=>'<option class="'+(m.hp?'':'out')+'" value="'+idx+'" '+(idx===theirs?'selected':'')+'>'+(m.hp?m.name+' · '+hp(m):strikeTxt(m.name+' · 0%'))+'</option>').join('')+'</select><button id="crit" aria-pressed="'+crit+'">Crit</button></div>'+
    '<small class="field">'+['Speed '+a.speed+' vs '+o.speed,a.weather,terrain,trick?'Trick Room':''].filter(Boolean).join(' · ')+'</small>'+
-   '<div class="both">'+column(a,o,'Dealt')+column(o,a,'Taken')+'</div>'+
-   '<details class="key"><summary>How to read damage</summary>Bold numbers show average damage on hit with the damage range below. Hit chance and KO chance (including accuracy) appear on the right. Toggling Mega previews Mega stats, typing and ability before attacking; roster KO badges also check Mega Evolution when a Mega Stone is held. Bench Intimidate auto-applies −1 Atk on switch-in.</details>';
+   '<div class="both">'+column(a,o,'Dealt',mineBadge.note)+column(o,a,'Taken')+'</div>'+
+   '<details class="key"><summary>How to read damage</summary>Bold numbers show average damage on hit with the damage range below. Hit chance and KO chance (including accuracy) appear on the right. Toggling Mega previews Mega stats, typing and ability before attacking. Purple M·KO / M·KO? badges indicate KOs only possible after Mega Evolution (disabled once any teammate has already Mega Evolved). Bench Intimidate auto-applies −1 Atk on switch-in.</details>';
   for(const el of panel.querySelectorAll('[data-mine]'))el.onclick=()=>{mine=+el.dataset.mine;draw()};
   panel.querySelector('select').onchange=e=>{theirs=+e.target.value;e.target.blur();draw()};
   panel.querySelector('#crit').onclick=()=>{crit=!crit;draw()};

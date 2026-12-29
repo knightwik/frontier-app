@@ -3,12 +3,13 @@ import {backups} from './backup.js';
 import {controls} from './touch.js';
 import {createIntroController} from './intro.js';
 let v2=false,activeBuild,rule=0,dex={},loaded;
-import {media,readRom,build,prepare,modern,latest,expanded,soundtrack,hasIntros,readDex} from './install.js';
+import {media,readRom,build,prepare,modern,latest,expanded,soundtrack,hasIntros,hasItemShop,readDex} from './install.js';
 import './offline.js';
 let saver=null,starting=false,closing=false;
 const intro=createIntroController();
 import {Nostalgist} from './vendor/nostalgist.js';
 import {manageEmulatorPerformance} from './vendor/emulator-performance.js';
+import {isNFE} from './vendor/estimate.js';
 import {today,dailySeed} from './seed.mjs';
 const $=id=>document.getElementById(id),say=s=>$('message').textContent=s;
 const track=new Audio();
@@ -119,15 +120,20 @@ function choose(i){
  const rec=media('roster.json')?.[i-2];
  const dlg=media('dialogues.json')?.[i];
  if(!bosses[i])return say('Import the latest game ZIP first.');
- boss=i;localStorage.frontierBoss=i;
+ boss=i;
  $('title').textContent=bosses[i];
  $('portrait').src=rec?'data:image/png;base64,'+rec.art:media(bosses[i].toLowerCase()+'.png');
  $('opponent').value=i;
  if($('heroTag'))$('heroTag').textContent=dlg?'Frontier · '+dlg.region+' · '+dlg.title:'Frontier Gauntlet · '+bosses.length+' Bosses';
  $('caption').textContent=(rec?.ace?'Ace · '+rec.ace.replace('_',' ')+' · ':'')+'Starting boss · Lv. 100 Singles';
 }
+function applySeed(n,pickBoss=true){
+ $('seed').value=n;
+ if(pickBoss&&bosses.length&&Number.isInteger(n)&&n>0)choose(n%bosses.length);
+}
 $('seed').value=randSeed();
-$('random').onclick=()=>$('seed').value=randSeed();
+$('seed').oninput=()=>{const n=Number($('seed').value);if(Number.isInteger(n)&&n>0&&n<=4294967295&&bosses.length)choose(n%bosses.length)};
+$('random').onclick=()=>applySeed(randSeed(),true);
 if($('randBoss'))$('randBoss').onclick=()=>choose(Math.floor(Math.random()*bosses.length));
 async function get(path){
  const res=await fetch(path);if(!res.ok)throw Error('Missing '+path);
@@ -283,7 +289,7 @@ function poll(){
  else if(p!==1){
   const foeName=bosses[b.getUint8(22)]||'Opponent';
   const msg=p===4?('Victory vs '+foeName+'!'):p===3?(saver?'Frontier run ended on Round '+r+' vs '+foeName+'.':'Defeated by '+foeName+'.'):'Team unavailable.';
-  stop().then(()=>{$('seed').value=randSeed();say(msg)});
+  stop().then(()=>{applySeed(randSeed(),true);say(msg)});
  }
 }
 for(const el of document.querySelectorAll('[data-key]')){
@@ -303,7 +309,7 @@ for(const el of document.querySelectorAll('[data-key]')){
  el.onpointercancel=release;window.addEventListener('blur',release);
  el.oncontextmenu=e=>e.preventDefault();
 }
-const keyboard={ArrowUp:'up',ArrowLeft:'left',ArrowDown:'down',ArrowRight:'right',z:'a',x:'b',a:'l',s:'r',Enter:'start'};
+const keyboard={ArrowUp:'up',ArrowLeft:'left',ArrowDown:'down',ArrowRight:'right',w:'up',W:'up',a:'left',A:'left',s:'down',S:'down',d:'right',D:'right',' ':'a',z:'a',Z:'a',x:'b',X:'b',Shift:'b',q:'l',Q:'l',e:'r',E:'r',Enter:'start'};
 const heldKeys=new Set();
 function releaseKeys(){
  for(const key of heldKeys)emu?.pressUp(key);
@@ -311,6 +317,7 @@ function releaseKeys(){
 }
 window.addEventListener('blur',releaseKeys);
 window.addEventListener('keydown',e=>{
+ if(e.target?.closest?.('input,select,textarea'))return;
  const k=keyboard[e.key];
  if(starting||closing||!emu||![1,6].includes(phase)||!Object.hasOwn(keyboard,e.key)||document.querySelector('dialog').open)return;
  e.preventDefault();
@@ -356,37 +363,134 @@ async function send(cmd,arg=0,value=0){
 const button=(id,text,on=false,off=false)=>'<button data-shop="'+id+'" aria-pressed="'+on+'" '+(off?'disabled':'')+'>'+text+'</button>';
 const select=(id,pairs)=>'<select id="'+id+'">'+pairs.map(([k,x])=>'<option value="'+k+'">'+x+'</option>').join('')+'</select>';
 const moveName=id=>dex.moves?.[id]?.name||names.moves[id]||'Move '+id;
-const summary=m=>'<p><b>'+m.name+'</b> · '+(m.item||'No item')+'<small>'+m.moves.map(moveName).join(' · ')+'</small></p>';
+const NATURES='Hardy Lonely Brave Adamant Naughty Bold Docile Relaxed Impish Lax Timid Hasty Serious Jolly Naive Modest Mild Quiet Bashful Rash Calm Gentle Sassy Careful Quirky'.split(' ');
+const NAT_UP=[-1,1,1,1,1,2,-1,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5];
+const NAT_DN=[-1,2,3,4,5,1,-1,3,4,5,1,2,-1,4,5,1,2,3,-1,5,1,2,3,4,-1];
+const TYPE_RGB={Normal:'168,167,122',Fire:'238,129,48',Water:'99,144,240',Electric:'247,208,44',Grass:'122,199,76',Ice:'150,217,214',Fighting:'194,46,40',Poison:'163,62,161',Ground:'226,191,101',Flying:'169,143,243',Psychic:'249,85,135',Bug:'166,185,26',Rock:'182,161,54',Ghost:'129,98,172',Dragon:'124,82,252',Dark:'146,116,96',Steel:'183,183,206',Fairy:'214,133,173',Stellar:'112,214,232'};
+function readDetails(idx){
+ const b=box(),a=2584+idx*24;
+ const abilId=b.getUint16(a,true),nat=b.getUint8(a+8),shiny=!!b.getUint8(a+9);
+ const abilData=dex.abilities?.[abilId];
+ return {abilId,ability:abilData?.name||names.abilities[abilId]||'',abilText:abilData?.text||'',nature:NATURES[nat]||'',natIdx:nat,shiny};
+}
+function calcStats(m,natIdx){
+ const bs=dex.species?.[m.id]?.stats;if(!bs)return null;
+ const order=['hp','atk','def','spe','spa','spd'],labels=['HP','Atk','Def','Spe','SpA','SpD'];
+ return order.map((k,i)=>{
+  const b=bs[k],iv=m.iv[i],ev=m.ev[i];
+  if(i===0)return {k:labels[i],val:b===1?1:Math.floor(2*b+iv+Math.floor(ev/4))+110,ev};
+  let v=Math.floor(2*b+iv+Math.floor(ev/4))+5;
+  const statMap=[0,1,2,3,4,5][i]; // matches NAT_UP/NAT_DN: 1=Atk 2=Def 3=Spe 4=SpA 5=SpD
+  if(NAT_UP[natIdx]===statMap&&NAT_DN[natIdx]!==statMap)v=Math.floor(v*1.1);
+  else if(NAT_DN[natIdx]===statMap&&NAT_UP[natIdx]!==statMap)v=Math.floor(v*.9);
+  return {k:labels[i],val:v,ev};
+ });
+}
+function monCard(m,det,showDet=true){
+ const sp=dex.species?.[m.id]||{},itemData=dex.items?.[m.itemId];
+ const art=sp.art?.[+!!det.shiny];
+ const types=sp.types?.length?sp.types.join(' / '):'';
+ const itemName=itemData?.name||m.item||'No item';
+ const statsRow=showDet?calcStats(m,det.natIdx):null;
+ const evStr=m.ev.map((v,i)=>v?v+' '+['HP','Atk','Def','Spe','SpA','SpD'][i]:'').filter(Boolean).join(' / ');
+ const moveCards=m.moves.filter(Boolean).map(id=>{
+  const mv=dex.moves?.[id]||{},nm=moveName(id),tc=TYPE_RGB[mv.type]||'140,132,168';
+  const meta=[mv.type,mv.category,mv.power?mv.power+' BP':mv.category==='Status'?'':'Var',mv.acc===true?'—':mv.acc?mv.acc+'%':''].filter(Boolean).join(' · ');
+  return '<div class="smove" style="--tc:'+tc+'"><b>'+nm+'</b><small>'+meta+'</small>'+(mv.text?'<p>'+mv.text+'</p>':'')+'</div>';
+ }).join('');
+ return '<div class="monCard"><div class="mcHead">'+(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+'<div><b>'+(det.shiny?'✦ ':'')+m.name+'</b><small>'+[types,showDet&&det.nature?det.nature+' nature':'',evStr].filter(Boolean).join(' · ')+'</small></div></div>'+
+  (showDet&&det.ability?'<div class="mcRow"><b>Ability: '+det.ability+'</b>'+(det.abilText?'<small>'+det.abilText+'</small>':'')+'</div>':'')+
+  '<div class="mcRow"><b>Item: '+itemName+'</b>'+(itemData?.text?'<small>'+itemData.text+'</small>':'')+'</div>'+
+  (statsRow?'<div class="mcStats">'+statsRow.map(s=>'<span><small>'+s.k+'</small><b>'+s.val+'</b></span>').join('')+'</div>':'')+
+  '<div class="mcMoves">'+moveCards+'</div></div>';
+}
+function viableItems(m,det){
+ const sp=dex.species?.[m.id]||{},bs=sp.stats||{},types=sp.types||[];
+ const mvs=m.moves.map(id=>dex.moves?.[id]||{}),mvNames=m.moves.map(moveName);
+ const phys=mvs.filter(x=>x.category==='Physical').length,spec=mvs.filter(x=>x.category==='Special').length,stat=mvs.filter(x=>x.category==='Status').length;
+ const abil=det.ability||'';
+ const want=[];
+ const add=(...list)=>{for(const x of list)if(x&&!want.includes(x))want.push(x)};
+ // 1) Matching Mega Stone when Mega mode is active
+ if(rule===1&&dex.items){
+  const nm=m.name.replace(/-(?:Mega(?:-[XYZ])?)$/i,'');
+  if(!/-(?:Alola|Galar|Hisui|Paldea)\b/i.test(nm))for(const it of Object.values(dex.items))
+   if(it?.text&&/Mega Evolve/i.test(it.text)&&new RegExp('\\b'+nm.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i').test(it.text))add(it.name);
+ }
+ // 2) High-synergy items tailored to ability / species / moveset
+ if(['Protosynthesis','Quark Drive'].includes(abil))add('Booster Energy');
+ if(isNFE(m.name))add('Eviolite');
+ if(['Guts','Flare Boost','Quick Feet','Marvel Scale'].includes(abil))add('Flame Orb');
+ if(['Poison Heal','Toxic Boost','Quick Feet'].includes(abil))add('Toxic Orb');
+ if(mvNames.some(n=>['Shell Smash','Close Combat','Superpower','Draco Meteor','Leaf Storm','Overheat','Headlong Rush','Armor Cannon','V-create','Fleur Cannon'].includes(n)))add('White Herb');
+ if(mvNames.some(n=>['Bullet Seed','Icicle Spear','Rock Blast','Scale Shot','Pin Missile','Tail Slap','Bone Rush','Water Shuriken','Population Bomb','Arm Thrust','Fury Attack'].includes(n)))add('Loaded Dice');
+ if(mvNames.some(n=>['Hyper Voice','Boomburst','Torch Song','Bug Buzz','Clanging Scales','Uproar','Overdrive','Psychic Noise','Snarl','Alluring Voice','Sparkling Aria'].includes(n)))add('Throat Spray');
+ if(mvNames.some(n=>['Meteor Beam','Solar Beam','Solar Blade','Electro Shot','Skull Bash','Sky Attack','Geomancy','Freeze Shock','Ice Burn'].includes(n)))add('Power Herb');
+ if(mvNames.some(n=>['Reflect','Light Screen','Aurora Veil'].includes(n)))add('Light Clay');
+ if(types.includes('Poison'))add('Black Sludge');
+ if(abil==='Drizzle')add('Damp Rock');
+ if(abil==='Drought')add('Heat Rock');
+ if(abil==='Sand Stream')add('Smooth Rock');
+ if(abil==='Snow Warning')add('Icy Rock');
+ if(/Surge$/.test(abil))add('Terrain Extender');
+ if(mvs.some(x=>typeof x.acc==='number'&&x.acc<90))add('Wide Lens');
+ if(['Sniper','Super Luck'].includes(abil))add('Scope Lens');
+ // 3) Competitive staples matched to offensive/defensive profile
+ add('Life Orb');
+ if(phys>=2||(bs.atk||0)>=85)add('Choice Band');
+ if(spec>=2||(bs.spa||0)>=85)add('Choice Specs');
+ add('Choice Scarf','Heavy-Duty Boots','Leftovers','Focus Sash');
+ if(stat===0||phys+spec>=3)add('Assault Vest');
+ add('Expert Belt','Rocky Helmet','Sitrus Berry','Clear Amulet','Air Balloon','Weakness Policy','Lum Berry','Covert Cloak','Mental Herb');
+ // Resolve item names to exact GBA item IDs
+ const norm=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'');
+ const byName=new Map();
+ for(const [id,it] of Object.entries(dex.items||{}))if(it?.name&&!byName.has(norm(it.name)))byName.set(norm(it.name),Number(id));
+ for(const [id,nm] of Object.entries(names.items||{}))if(nm&&!byName.has(norm(nm)))byName.set(norm(nm),Number(id));
+ return want.map(nm=>[byName.get(norm(nm)),nm]).filter(([id])=>id&&id!==m.itemId);
+}
 async function rewards(){
- const b=box(),points=b.getUint8(24);
- const grid=(start,key,chosen)=>'<div class="grid">'+stats.map((_,i)=>{const m=readSlot(i+start);const art=dex.species?.[m.id]?.art?.[0];return button(key+i,(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+(m.name||'Taken'),i===chosen,!m.name)}).join('')+'</div>';
- const m=readSlot(member);
+ const b=box(),points=b.getUint8(24),canItem=typeof hasItemShop==='function'&&hasItemShop(activeBuild);
+ if(mode==='item'&&!canItem)mode='swap';
+ const grid=(start,key,chosen)=>'<div class="grid">'+stats.map((_,i)=>{const m=readSlot(i+start),d=readDetails(start+i);const art=dex.species?.[m.id]?.art?.[+!!d.shiny];return button(key+i,(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+(d.shiny?'✦ ':'')+(m.name||'Taken'),i===chosen,!m.name)}).join('')+'</div>';
+ const m=readSlot(member),mDet=readDetails(member);
  let controls='';
  if(points&&mode==='swap'){
   if(!readSlot(offer+6).name)offer=stats.findIndex((_,i)=>readSlot(i+6).name);
-  controls='<div class="row"><h3>Recruit</h3>'+button('roll','Reroll · 1 pt')+'</div>'+grid(6,'o',offer)+summary(readSlot(6+offer))+button('swap','Replace '+m.name+' · 1 pt');
+  const offMon=readSlot(6+offer),offDet=readDetails(6+offer);
+  controls='<div class="row"><h3>Recruit</h3>'+button('roll','Reroll · 1 pt')+'</div>'+grid(6,'o',offer)+
+   (offMon.name?monCard(offMon,offDet,canItem)+button('swap','Replace '+m.name+' with '+offMon.name+' · 1 pt'):'');
  }else if(points&&mode==='train'){
   const choices=stats.flatMap((s,i)=>stats.flatMap((t,j)=>i!==j&&m.ev[j]>=252-m.ev[i]&&(m.ev[i]<252||m.iv[i]<31&&j===(i?0:1))?[[i+','+j,s+(m.ev[i]<252?' · take '+(252-m.ev[i])+' EVs from '+t:' · perfect IV')]]:[]));
   controls=select('train',choices)+button('train','Max stat · 1 pt',false,!choices.length);
- }else if(points){
+ }else if(points&&mode==='move'){
   if(!await send(6))return;
   const moves=[];
   for(let j=0;j<1024;j++){const id=box().getUint16(536+j*2,true);if(!id)break;if(!m.moves.includes(id))moves.push([id,moveName(id)])}
   moves.sort((a,b)=>a[1].localeCompare(b[1]));
   controls=select('old',m.moves.map((id,i)=>[i,'Replace '+moveName(id)]))+select('new',moves)+button('teach','Teach · 1 pt',false,!moves.length);
+ }else if(points&&mode==='item'){
+  const items=viableItems(m,mDet);
+  const firstDesc=items[0]?(dex.items?.[items[0][0]]?.text||''):'';
+  controls=select('itemPick',items)+'<small id="itemDesc" class="itemDesc">'+firstDesc+'</small>'+button('equip','Equip item · 1 pt',false,!items.length);
  }
- $('shop').innerHTML='<h2>Victory · '+points+' point'+(points===1?'':'s')+'</h2>'+grid(0,'m',member)+summary(m)+(points?'<div class="tabs">'+['Swap','Train','Move'].map((label,i)=>button('tab'+i,label,mode===['swap','train','move'][i])).join('')+'</div>'+controls:'')+'<button class="primary wide" data-shop="next">Heal & face '+bosses[expanded(activeBuild)?(b.getUint8(22)+1)%bosses.length:1-b.getUint8(22)]+'</button>';
+ const tabList=canItem?['Swap','Train','Move','Item']:['Swap','Train','Move'];
+ $('shop').innerHTML='<h2>Victory · '+points+' point'+(points===1?'':'s')+'</h2>'+grid(0,'m',member)+monCard(m,mDet,true)+(points?'<div class="tabs">'+tabList.map(label=>button('tab'+label.toLowerCase(),label,mode===label.toLowerCase())).join('')+'</div>'+controls:'')+'<button class="primary wide" data-shop="next">Heal & face '+bosses[expanded(activeBuild)?(b.getUint8(22)+1)%bosses.length:1-b.getUint8(22)]+'</button>';
+ const ip=$('itemPick');
+ if(ip)ip.onchange=()=>{const d=$('itemDesc');if(d)d.textContent=dex.items?.[+ip.value]?.text||''};
 }
 $('shop').onclick=async e=>{
- const a=e.target.dataset.shop;if(!a||busy||phase!==2)return;
+ const btn=e.target.closest?.('[data-shop]');if(!btn)return;
+ const a=btn.dataset.shop;if(!a||busy||phase!==2)return;
  if(/^m\d$/.test(a))member=+a[1];
  else if(/^o\d$/.test(a))offer=+a[1];
- else if(a.startsWith('tab'))mode=['swap','train','move'][+a[3]];
+ else if(a.startsWith('tab'))mode=a.slice(3);
  else if(a==='next'){if(!box().getUint8(24)||confirm('Leave unused points behind?'))await send(5);return}
  else if(a==='swap')await send(1,offer);
  else if(a==='roll')await send(2);
  else if(a==='train')await send(3,...$('train').value.split(',').map(Number));
  else if(a==='teach')await send(4,+$('old').value,+$('new').value);
+ else if(a==='equip')await send(11,0,+$('itemPick').value);
  rewards();
 };
 
@@ -468,6 +572,5 @@ prepare(async()=>{
  });
  for(const [region,group] of groups)group.label=region+' ('+group.children.length+')';
  picker.onchange=()=>choose(+picker.value);
- const savedBoss=localStorage.frontierBoss!==undefined?Number(localStorage.frontierBoss):-1;
- choose(Number.isInteger(savedBoss)&&bosses[savedBoss]?savedBoss:0);await menu()
+ applySeed(randSeed(),true);await menu()
 });

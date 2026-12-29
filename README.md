@@ -1,10 +1,18 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v7.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v8.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
 
 Frontier keeps one automatic checkpoint per installation. Save & exit before closing for the latest state. Start a single battle or daily battle without replacing the checkpoint. A confirmed new Frontier overwrites it. Losing ends the run. App updates preserve the database, but clearing site data, removing the app or device storage eviction can erase it. The import ZIP does not contain your run.
+
+## Version 8
+
+Keep your existing icon. Use Check update → Apply update → Import v8 and pick `Frontier-Game-v8.zip` once. Older checkpoints (v1–v7) stay intact and load their original ROMs offline.
+
+- **Rewards Shop Details & Item Equip:** Clicking any party member or Recruit offer now displays its full details card (sprite, types, nature, ability + description, item + description, computed Lv. 100 stats + EVs, and 4 type-colored move cards). A new **Item** tab (1 pt) lets you equip a competitively viable item tailored to each Pokémon (including its Mega Stone in Mega mode, Eviolite for NFE, Booster Energy for Paradox, status/consumable synergies, and role-matched staples).
+- **Matchup Panel & Controls Polish:** Type-tinted move cards, game-style green/yellow/red HP bars with embedded `%` and HP values, live Mega preview before moving, purple `M·KO` / `M·KO?` badges for Mega-only KOs (automatically disabled once a teammate has Mega Evolved), dead enemies sorted to the bottom of the opponent list with strikethrough text, bench/Mega Intimidate auto-applied, slower-mon `↓ KO` / `↓ KO?` badges, explicit `0% KO (Sash)` / `(Sturdy)` / `(Disguise)` / `(Ice Face)` survive labels, Frontier-first menu where the random seed also picks the starting boss, and PC `WASD` + `Space` controls.
+- Internal checkpoint version 10 uses `pack-v10`. Keep `v9.js` (`pack-v9`) intact for v7 saves.
 
 ## Version 7
 
