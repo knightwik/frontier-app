@@ -227,7 +227,7 @@ async function stop(failed=false){
 $('exit').onclick=()=>stop();
 const updateControls=controls(()=>({emu,box,v2,phase,saver}));
 const wide=matchMedia('(min-width: 1000px) and (min-height: 530px)');
-let dock=false,selection={},snapshot='',reading=false,lastRead=0;
+let dock=false,selection={},snapshot='',reading=false,lastRead=0,lastGimmick='';
 function positionPanel(){
  const next=wide.matches&&phase===1&&!closing;
  if(next===dock)return;
@@ -245,7 +245,10 @@ function poll(){
  const b=box(),p=b.getUint8(23),r=b.getUint16(20,true);
  updateControls();
  if(p===phase&&r===round){
-  if(dock&&!reading&&Date.now()-lastRead>480&&!$('match').querySelector('select:focus'))inspectTeam(true);
+  const gState=v2?b.getUint8(2874)+':'+b.getUint8(2876)+':'+b.getUint8(2877):'';
+  const gimmickChanged=gState!==lastGimmick;
+  if(gimmickChanged)lastGimmick=gState;
+  if(dock&&!reading&&(gimmickChanged||Date.now()-lastRead>480)&&!$('match').querySelector('select:focus'))inspectTeam(true);
   return;
  }
  const active=p===6||p===1||p===7;
@@ -445,7 +448,7 @@ async function inspectTeam(auto){
   if(!box().getUint8(25)){
    if(auto){
     const view=box(),part=(start,n)=>String.fromCharCode(...new Uint8Array(view.buffer,view.byteOffset+start,n));
-    const signature=part(32,504)+part(2584,290)+part(2879,latest(activeBuild)?155:1);
+    const signature=part(32,504)+part(2584,290)+part(2874,1)+part(2876,2)+part(2879,latest(activeBuild)?155:1);
     if(snapshot===signature||$('match').querySelector('select:focus'))return;
     snapshot=signature;
    }else await saver?.flush();

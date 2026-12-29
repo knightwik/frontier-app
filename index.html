@@ -106,32 +106,36 @@ body.docked header{margin-bottom:10px}
 #match .column>div{font-size:13px;min-height:80px}
 #match .column>div details{border:0;padding:0}
 #match .column>div summary{font-size:12px;color:#b9b2ce;min-height:34px}
-#match details.attack{padding:0;border-color:#373447}
-#match .attack>summary{display:grid;grid-template-columns:1fr auto;align-items:baseline;row-gap:4px;column-gap:3px;padding:9px 0;min-height:65px}
+#match details.attack{padding:0 9px;margin-top:6px;border-radius:10px;background:rgba(var(--tc,140,132,168),.14);border:1px solid rgba(var(--tc,140,132,168),.32);border-left:3px solid rgba(var(--tc,140,132,168),.78);transition:background .12s}
+#match details.attack:hover{background:rgba(var(--tc,140,132,168),.20)}
+#match .attack>summary{display:grid;grid-template-columns:1fr auto;align-items:baseline;row-gap:2px;column-gap:8px;padding:8px 0;min-height:62px}
 #match .attack>summary:after{display:none}
-#match .attackName{font-size:13px;font-weight:650}
-#match .attack .hit{font-size:11px;text-align:right;color:#ded7f1}
-#match .attack strong{color:var(--ink);font-size:19px;font-variant-numeric:tabular-nums;letter-spacing:-.6px}
-#match .attack summary small{font-size:11px;letter-spacing:-.3px;text-align:right}
+#match .attackName{font-size:13px;font-weight:700;grid-column:1;grid-row:1}
+#match .attack .hit{font-size:13px;font-weight:600;text-align:right;color:#e7e1f7;grid-column:2;grid-row:1;white-space:nowrap}
+#match .attack strong,#match .attack .range{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:-.5px;line-height:1.18;grid-column:1}
+#match .attack .range{font-weight:600;opacity:.86;white-space:nowrap}
+#match .attack .ko{font-size:13px;font-weight:700;text-align:right;color:#cbc3df;grid-column:2;grid-row:2;white-space:nowrap;font-variant-numeric:tabular-nums}
+#match .attack .ko.maybe{color:#ffca75}
+#match .attack .ko.sure{color:var(--ink)}
 #match .attack p{font-size:12px;margin:6px 0 10px}
 #match .key{font-size:12px;color:#aba3c3;border:0;padding-bottom:0}
 #match .key>summary{padding-block:8px}
 dialog{width:min(98vw,680px);padding:6px}
 dialog #close{min-height:36px;margin:0 0 5px}
-@media(min-width:1150px){#match .roster{grid-template-columns:repeat(6,minmax(0,1fr))}#match .roster button{font-size:11px}#match .column{padding:12px}#match .attack strong{font-size:22px}}
+@media(min-width:1150px){#match .roster{grid-template-columns:repeat(6,minmax(0,1fr))}#match .roster button{font-size:11px}#match .column{padding:12px}#match .attack strong,#match .attack .range{font-size:20px}#match .attack .hit,#match .attack .ko{font-size:14px}}
 @media(max-width:530px){
  #match{padding:6px}#match .both{gap:5px}#match .column{padding:7px}
- #match .attack>summary{grid-template-columns:auto 1fr;row-gap:1px}
- #match .attackName{grid-column:1/-1;font-size:12px}
- #match .attack .hit{grid-column:2;grid-row:2;align-self:center}
- #match .attack summary small{grid-column:1/-1;text-align:left}
- #match .attack strong{grid-row:2;font-size:18px}
+ #match details.attack{padding:0 7px}
+ #match .attack>summary{grid-template-columns:1fr auto;row-gap:2px;column-gap:4px;padding:7px 0}
+ #match .attackName{font-size:12px}
+ #match .attack .hit,#match .attack .ko{font-size:12px}
+ #match .attack strong,#match .attack .range{font-size:15px}
  #match .column>div{min-height:97px}
  #match .column>div summary{padding-right:8px}
  #match .roster button{font-size:11px}
  #tools{justify-content:space-evenly}#tools button{flex:0 1 auto}
 }
-@media(max-width:370px){#match .attack .hit{grid-row:3;grid-column:1/-1;text-align:left}#match .attack summary small{grid-row:4}}
+@media(max-width:370px){#match .attack strong,#match .attack .range{font-size:14px}#match .attack .hit,#match .attack .ko{font-size:11px}}
 @media(orientation:landscape) and (max-height:520px){body.playing #pad>div:nth-child(3){left:0;max-width:none}body.playing #tools{justify-content:stretch}body.playing #tools button{padding-inline:3px}}
 #menu .hero{padding-block:12px}
 #menu .hero>img{height:93%;object-fit:contain}
