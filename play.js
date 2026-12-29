@@ -386,6 +386,9 @@ function calcStats(m,natIdx){
   return {k:labels[i],val:v,ev};
  });
 }
+const SHINY_SVG='<svg viewBox="0 0 22 22" fill="none" shape-rendering="crispEdges"><path fill="#f5cf59" d="M7 4h2v4h4v2H9v4H7v-4H3V8h4z"/><path fill="#fff3bb" d="M7 7h2v1h1v2H9v1H7v-1H6V8h1zM17 1h2v3h3v2h-3v3h-2V6h-3V4h3zM18 14h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/></svg>';
+const shinyMark=on=>on?'<span class="shiny-mark" title="Shiny" aria-hidden="true">'+SHINY_SVG+'</span>':'';
+const shinyInline=on=>on?'<span class="shiny-inline" title="Shiny" aria-label="Shiny">'+SHINY_SVG+'</span>':'';
 function monCard(m,det,showDet=true){
  const sp=dex.species?.[m.id]||{},itemData=dex.items?.[m.itemId];
  const art=sp.art?.[+!!det.shiny];
@@ -398,7 +401,7 @@ function monCard(m,det,showDet=true){
   const meta=[mv.type,mv.category,mv.power?mv.power+' BP':mv.category==='Status'?'':'Var',mv.acc===true?'—':mv.acc?mv.acc+'%':''].filter(Boolean).join(' · ');
   return '<div class="smove" style="--tc:'+tc+'"><b>'+nm+'</b><small>'+meta+'</small>'+(mv.text?'<p>'+mv.text+'</p>':'')+'</div>';
  }).join('');
- return '<div class="monCard"><div class="mcHead">'+(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+'<div><b>'+(det.shiny?'✦ ':'')+m.name+'</b><small>'+[types,showDet&&det.nature?det.nature+' nature':'',evStr].filter(Boolean).join(' · ')+'</small></div></div>'+
+ return '<div class="monCard"><div class="mcHead">'+(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+'<div><b>'+shinyInline(det.shiny)+m.name+'</b><small>'+[types,showDet&&det.nature?det.nature+' nature':'',evStr].filter(Boolean).join(' · ')+'</small></div></div>'+
   (showDet&&det.ability?'<div class="mcRow"><b>Ability: '+det.ability+'</b>'+(det.abilText?'<small>'+det.abilText+'</small>':'')+'</div>':'')+
   '<div class="mcRow"><b>Item: '+itemName+'</b>'+(itemData?.text?'<small>'+itemData.text+'</small>':'')+'</div>'+
   (statsRow?'<div class="mcStats">'+statsRow.map(s=>'<span><small>'+s.k+'</small><b>'+s.val+'</b></span>').join('')+'</div>':'')+
@@ -452,7 +455,7 @@ function viableItems(m,det){
 async function rewards(){
  const b=box(),points=b.getUint8(24),canItem=typeof hasItemShop==='function'&&hasItemShop(activeBuild);
  if(mode==='item'&&!canItem)mode='swap';
- const grid=(start,key,chosen)=>'<div class="grid">'+stats.map((_,i)=>{const m=readSlot(i+start),d=readDetails(start+i);const art=dex.species?.[m.id]?.art?.[+!!d.shiny];return button(key+i,(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+(d.shiny?'✦ ':'')+(m.name||'Taken'),i===chosen,!m.name)}).join('')+'</div>';
+ const grid=(start,key,chosen)=>'<div class="grid">'+stats.map((_,i)=>{const m=readSlot(i+start),d=readDetails(start+i);const art=dex.species?.[m.id]?.art?.[+!!d.shiny];return button(key+i,shinyMark(d.shiny)+(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+(m.name||'Taken'),i===chosen,!m.name)}).join('')+'</div>';
  const m=readSlot(member),mDet=readDetails(member);
  let controls='';
  if(points&&mode==='swap'){
@@ -510,9 +513,9 @@ function lineup(){
  function draw(){
   const group=stats.map((_,i)=>readSlot(i)),m=group[chosen];
   panel.innerHTML='<b>'+(swap?'Select a teammate to swap with':'Lead · '+group[0].name)+'</b><div class="grid">'+group.map((x,i)=>{
-   const art=dex.species[x.id]?.art?.[box().getUint8(2584+24*i+9)];
-   return '<button data-slot="'+i+'" aria-pressed="'+(i===chosen)+'">'+(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+x.name+'<small>'+(dex.species[x.id]?.types||[]).join('/')+'</small></button>';
-  }).join('')+'</div><div class="tabs"><button id="lead" '+(!chosen?'disabled':'')+'>Make lead</button><button id="swap">'+(swap?'Cancel':'Swap position')+'</button></div><b>'+m.name+'</b><small>'+[names.abilities[box().getUint16(2584+24*chosen,true)],m.item].filter(Boolean).join(' · ')+'</small>'+'<div class="moveCards">'+m.moves.map(id=>{
+   const sh=!!box().getUint8(2584+24*i+9),art=dex.species[x.id]?.art?.[+sh];
+   return '<button data-slot="'+i+'" aria-pressed="'+(i===chosen)+'">'+shinyMark(sh)+(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+x.name+'<small>'+(dex.species[x.id]?.types||[]).join('/')+'</small></button>';
+  }).join('')+'</div><div class="tabs"><button id="lead" '+(!chosen?'disabled':'')+'>Make lead</button><button id="swap">'+(swap?'Cancel':'Swap position')+'</button></div><b>'+shinyInline(!!box().getUint8(2584+24*chosen+9))+m.name+'</b><small>'+[names.abilities[box().getUint16(2584+24*chosen,true)],m.item].filter(Boolean).join(' · ')+'</small>'+'<div class="moveCards">'+m.moves.map(id=>{
    const v=dex.moves[id]||{};
    return '<details><summary>'+moveName(id)+'<small>'+[v.type,v.category,v.power?v.power+' power':'',v.acc===true?'Always hits':v.acc?v.acc+'% hit':''].filter(Boolean).join(' · ')+'</small></summary><small>'+(v.text||'No additional effect.')+'</small></details>'
   }).join('')+'</div>';

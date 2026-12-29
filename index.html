@@ -91,8 +91,13 @@ body.docked header{margin-bottom:10px}
 #menu .tabs:not(.minor){margin:8px 0}
 #match{margin:0;padding:10px;clear:both}
 #match .roster{margin:0 0 9px;gap:4px}
-#match .roster button{font-size:12px;padding:6px 3px;line-height:1.25}
+#match .roster button{position:relative;font-size:12px;padding:6px 3px;line-height:1.25}
 #match .roster img{width:40px;height:40px;margin:-4px auto}
+.shiny-mark{position:absolute;top:4px;right:4px;width:16px;height:16px;pointer-events:none;filter:drop-shadow(0 1px 1px #000a)}
+.shiny-mark svg{display:block;width:100%;height:100%}
+.shiny-inline{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:3px;filter:drop-shadow(0 1px 1px #0008)}
+.shiny-inline svg{display:block;width:100%;height:100%}
+#shop .grid button,#formation .grid button{position:relative}
 #match .roster small{font-size:12px;white-space:nowrap}
 #match .roster .rstat{min-height:15px;margin-top:2px}
 .hpbar{position:relative;display:block;height:18px;border-radius:5px;background:#11101a;border:2px solid #35304a;box-shadow:inset 0 1px 0 #07060d;overflow:hidden;margin:3px 0 4px}
@@ -241,10 +246,10 @@ body.arena #tools #fight{min-width:72px}
 </style></head><body>
 <main><header><b><i>◆</i> Frontier</b><div><button id="mute">Mute</button><input type="range" id="volume" aria-label="Volume" max="100" value="30"></div></header><button id="update">Check update</button>
 <section id="importBox"><div class="tag">First launch</div><h1>Import game</h1>
-<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v8.zip from Files. Leave it zipped.</p>
+<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v9.zip from Files. Leave it zipped.</p>
 <label class="primary" id="choose">Choose ZIP<input type="file" id="import" accept=".zip,application/zip,application/x-zip-compressed" disabled></label>
 <button hidden id="cancelImport">Cancel</button><p id="importStatus" role="status">The game and your saved run stay on this device.</p></section>
-<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v8 · Item shop &amp; recruit details</button><button id="resume" hidden class="primary wide"></button>
+<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v9 · Kalos DS sprites &amp; arena chibis</button><button id="resume" hidden class="primary wide"></button>
 <section class="hero"><div class="tag" id="heroTag">Frontier Gauntlet · 153 Bosses</div><h1 id="title">Frontier</h1><small id="caption">Starting boss · Lv. 100 Singles</small><img id="portrait"  alt=""></section>
 <div class="bossPick"><select aria-label="Starting boss" id="opponent" hidden></select><button id="randBoss" title="Random starting boss">Random boss</button></div>
 <section><select aria-label="Battle mechanic" id="rule"><option value="0">Classic</option><option value="1">Mega Evolution</option><option value="2">Dynamax</option><option value="3">Terastallization</option><option value="4">Z-Moves</option></select>

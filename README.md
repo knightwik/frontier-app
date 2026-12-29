@@ -1,10 +1,19 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v8.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v9.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
 
 Frontier keeps one automatic checkpoint per installation. Save & exit before closing for the latest state. Start a single battle or daily battle without replacing the checkpoint. A confirmed new Frontier overwrites it. Losing ends the run. App updates preserve the database, but clearing site data, removing the app or device storage eviction can erase it. The import ZIP does not contain your run.
+
+## Version 9
+
+Keep your existing icon. Use Check update → Apply update → Import v9 and pick `Frontier-Game-v9.zip` once. Older checkpoints (v1–v8) stay intact and load their original ROMs offline.
+
+- **All 20 Kalos Battle Sprites & Arena Chibis Redone:** Rebuilt every Kalos trainer (Diantha, Wikstrom, Malva, Drasna, Siebold, Viola, Grant, Korrina, Ramos, Clemont, Valerie, Olympia, Wulfric, Lysandre, Serena, Calem, Nita, Evelyn, Dana, Morgan) in chunky Nintendo DS Gen 4/5 pixel art for both 80×80 battle portraits and 32×32 DS-style arena chibis.
+- **Drayden & Serena Sprite Fixes:** Fixed Drayden's Black 2 overworld sprite (slot 162 instead of Team Plasma Grunt), upgraded Serena's overworld sprite (white collared shirt, red pleated skirt, honey-blonde hair, red fedora), and fixed Serena's battle backsprite eye color.
+- **Daily Red Golden Shiny Indicator:** Restored Daily Red's golden 3-sparkle pixel badge on shiny Pokémon across the battle roster bar, Dealt/Taken headers, Lineup, and Rewards Shop.
+- Internal checkpoint version 11 uses `pack-v11`. Keep `v10.js` (`pack-v10`) intact for v8 saves.
 
 ## Version 8
 
