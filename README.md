@@ -1,10 +1,19 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v6.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v7.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
 
 Frontier keeps one automatic checkpoint per installation. Save & exit before closing for the latest state. Start a single battle or daily battle without replacing the checkpoint. A confirmed new Frontier overwrites it. Losing ends the run. App updates preserve the database, but clearing site data, removing the app or device storage eviction can erase it. The import ZIP does not contain your run.
+
+## Version 7
+
+Keep your existing icon. Use Check update → Apply update → Import v7 and pick `Frontier-Game-v7.zip` once. Older checkpoints (v1–v6) stay intact and load their original ROMs offline.
+
+- **Regional Female Protagonists Everywhere:** Both the 32×32 GBA overworld walking/running sprite and the 5-frame battle backsprite now match the boss's region (`Leaf` in Kanto, `Lyra` in Johto, `May` in Hoenn, `Dawn` in Sinnoh, `Rosa` / `Hilda` in Unova, `Serena` in Kalos, `Selene` in Alola).
+- **Upgraded Arena Chambers:** Architectural fluted columns, hanging regional banners, stepped boss dais, woven runner carpets, Mt. Silver starry mountain summit with snowdrifts, Johto lanterns, Kalos stained-glass arches, Unova neon wall rails, and Alola flame braziers.
+- **Audio Loop-Seam Tuning:** Phase-aligned FFT cross-correlation across DS/GBA/X encounter and venue loops plus smoother raised-cosine crossfades and 22 ms BCSTM tapers across all 135 music tracks.
+- Internal checkpoint version 9 uses `pack-v9`. Keep `v8.js` (`pack-v8`) and `v7.js` (`pack-v7`) intact for v6 saves.
 
 ## Version 6
 
