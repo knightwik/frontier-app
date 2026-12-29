@@ -3,8 +3,16 @@
 <link rel="stylesheet" href="style.css">
 <style>
 main{max-width:640px;margin:auto}#screen{position:relative;overflow:hidden;aspect-ratio:3/2;border-radius:14px;background:#090811}canvas{display:block;width:100%!important;height:100%!important;image-rendering:pixelated}#pad{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:center;touch-action:none;user-select:none;-webkit-user-select:none}#pad div{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}#pad button{min-height:50px;padding:0;touch-action:none}#pad button:active{background:#b8a5ff;color:#171322}#pad .ab{grid-template-columns:1fr 1fr}#pad .ab button{border-radius:40px;font-size:20px;height:64px}#pad .ab button:first-child{transform:translateY(18px)}[hidden]{display:none!important}.grid button{padding:8px 2px;font-size:13px}#message{min-height:22px}#round{font-size:14px;color:#d6fa95}#menu .hero>img{image-rendering:pixelated}.row{flex-wrap:wrap}#seed{width:125px}select{max-width:100%}#controls{margin-top:10px}#controls button{flex:1}#shop{scroll-margin-top:12px}
-.shopHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.shopHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
 .shopHead h2{margin:0}
+.shopTitle{display:inline-flex;align-items:center;gap:10px;flex-wrap:wrap}
+.bpBadge{display:inline-flex;align-items:center;gap:6px;padding:4px 11px 4px 8px;border-radius:999px;background:linear-gradient(135deg,#2e2348,#1b162e);border:1.5px solid #f5cf59b8;box-shadow:0 0 14px rgba(245,207,89,.18),inset 0 1px 0 rgba(255,244,194,.22);line-height:1}
+.bpBadge .bpIcon{width:18px;height:18px;flex:none;filter:drop-shadow(0 1px 2px #0008)}
+.bpBadge .bpIcon svg{display:block;width:100%;height:100%}
+.bpBadge strong{font-size:17px;font-weight:900;color:#ffe98f;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+.bpBadge small{font-size:11px;font-weight:900;letter-spacing:.08em;color:#d6fa95;text-transform:uppercase;margin:0}
+.bpBadge.empty{border-color:#4b4466;box-shadow:none;background:#1a1728;opacity:.75}
+.bpBadge.empty strong,.bpBadge.empty small{color:#a8a0c2}
 .shopMusic{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:#c7bede}
 .shopMusic span{color:#ddfd94;font-weight:700}
 #shopTrack{min-height:30px;height:30px;padding:2px 8px;margin:0;width:auto;max-width:210px;font-size:12px;background:#1a1729;border:1px solid #484066;border-radius:8px;color:#eae4fb}
@@ -372,10 +380,10 @@ body.arena #tools #fight{min-width:72px}
 </style></head><body>
 <main><header><b><i>◆</i> Frontier</b><div><button id="mute">Mute</button><input type="range" id="volume" aria-label="Volume" max="100" value="30"></div></header><button id="update">Check update</button>
 <section id="importBox"><div class="tag">First launch</div><h1>Import game</h1>
-<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v14.zip from Files. Leave it zipped.</p>
+<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v15.zip from Files. Leave it zipped.</p>
 <label class="primary" id="choose">Choose ZIP<input type="file" id="import" accept=".zip,application/zip,application/x-zip-compressed" disabled></label>
 <button hidden id="cancelImport">Cancel</button><p id="importStatus" role="status">The game and your saved run stay on this device.</p></section>
-<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v14 · 1-pt Nature shop, defeat speeches &amp; Dreamyard music</button><button id="resume" hidden class="primary wide"></button>
+<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v15 · Battle Points (BP) victory &amp; shop HUD</button><button id="resume" hidden class="primary wide"></button>
 <section class="hero"><div class="tag" id="heroTag">Frontier Gauntlet · 153 Bosses</div><h1 id="title">Frontier</h1><small id="caption">Starting boss · Lv. 100 Singles</small><img id="portrait"  alt=""></section>
 <div class="bossPick"><select aria-label="Starting boss" id="opponent" hidden></select><button id="randBoss" title="Random starting boss">Random boss</button></div>
 <section><select aria-label="Battle mechanic" id="rule"><option value="0">Classic</option><option value="1">Mega Evolution</option><option value="2">Dynamax</option><option value="3">Terastallization</option><option value="4">Z-Moves</option></select>

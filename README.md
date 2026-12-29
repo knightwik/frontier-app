@@ -1,8 +1,15 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v14.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v15.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
+
+## v15 · Checkpoint 17
+
+Use Check update → Apply update → Import v15 and choose `Frontier-Game-v15.zip`. Existing runs keep their original ROM (`v16.js` preserved for v14 saves).
+
+- **Battle Points (BP) Victory Reward & Shop HUD:** After a boss finishes their defeat speech, the in-battle reward box now awards **BP** (`You got X BP for winning!`) matching your surviving Pokémon instead of prize money. The Rewards Shop now displays a golden Battle Frontier **BP badge** (`◆ X BP`) and uses **BP** across every upgrade, bank, and revive button.
+- **Foe Mega Preview & Move Ribbon Reset:** Added a `Foe Mega` toggle (default ON whenever the opponent holds its matching Mega Stone) and auto-closing move/ability ribbons when switching Pokémon.
 
 ## v14 · Checkpoint 16
 

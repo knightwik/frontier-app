@@ -396,7 +396,7 @@ function poll(){
  if(p===2){member=offer=0;mode='swap';rewards();$('shop').scrollIntoView()}
  else if(p===3&&saver&&hasCustomTrain(activeBuild)&&b.getUint8(24)>=5){
   const foeName=bosses[b.getUint8(22)]||'Opponent',pts=b.getUint8(24);
-  $('shop').innerHTML='<h2>Defeated by '+foeName+' · Round '+r+'</h2><div class="evoBox"><p class="evoEmpty">You have <b>'+pts+' banked point'+(pts===1?'':'s')+'</b>. Spend 5 points to fully heal your team and rematch '+foeName+'.</p></div><button class="primary wide" data-shop="revive">Revive &amp; rematch '+foeName+' · 5 pts ('+(pts-5)+' left)</button><button class="wide" data-shop="endrun">End run &amp; return to menu</button>';
+  $('shop').innerHTML='<div class="shopHead"><div class="shopTitle"><h2>Defeated by '+foeName+' · Round '+r+'</h2>'+bpBadge(pts)+'</div></div><div class="evoBox"><p class="evoEmpty">You have <b>'+pts+' BP</b> banked. Spend <b>5 BP</b> to fully heal your team and rematch '+foeName+'.</p></div><button class="primary wide" data-shop="revive">Revive &amp; rematch '+foeName+' · 5 BP ('+(pts-5)+' BP left)</button><button class="wide" data-shop="endrun">End run &amp; return to menu</button>';
   $('exit').textContent='End run';
   $('shop').scrollIntoView();
  }else if(p!==1){
@@ -505,6 +505,8 @@ function calcStats(m,natIdx){
  });
 }
 const SHINY_SVG='<svg viewBox="0 0 22 22" fill="none" shape-rendering="crispEdges"><path fill="#f5cf59" d="M7 4h2v4h4v2H9v4H7v-4H3V8h4z"/><path fill="#fff3bb" d="M7 7h2v1h1v2H9v1H7v-1H6V8h1zM17 1h2v3h3v2h-3v3h-2V6h-3V4h3zM18 14h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/></svg>';
+const BP_SVG='<svg viewBox="0 0 20 20" fill="none" shape-rendering="crispEdges"><path fill="#c88a1e" d="M9 1h2v2h2v2h2v2h2v2h2v2h-2v2h-2v2h-2v2h-2v2H9v-2H7v-2H5v-2H3v-2H1V9h2V7h2V5h2V3h2z"/><path fill="#f5cf59" d="M9 3h2v2h2v2h2v2h2v2h-2v2h-2v2h-2v2H9v-2H7v-2H5v-2H3V9h2V7h2V5h2z"/><path fill="#fff4c2" d="M9 5h2v2h2v2h-2v2H9V9H7V7h2z"/></svg>';
+const bpBadge=n=>'<span class="bpBadge'+(n?'':' empty')+'" title="Battle Points — spend in the shop or bank for later rounds"><span class="bpIcon" aria-hidden="true">'+BP_SVG+'</span><strong>'+n+'</strong><small>BP</small></span>';
 const shinyMark=on=>on?'<span class="shiny-mark" title="Shiny" aria-hidden="true">'+SHINY_SVG+'</span>':'';
 const shinyInline=on=>on?'<span class="shiny-inline" title="Shiny" aria-label="Shiny">'+SHINY_SVG+'</span>':'';
 function monCard(m,det,showDet=true){
@@ -617,7 +619,7 @@ function renderTrainUI(m,mDet){
  return '<div class="trainBox"><div class="trainTop"><b>EV / IV Stat Screen</b><div class="trainBtns"><button type="button" data-tact="clearEv">Clear EVs</button><button type="button" data-tact="maxIv">Max IVs (31)</button><button type="button" data-tact="reset">Reset</button></div></div>'+
   '<div class="evHud"><small>EVs '+total+' / 508</small><span class="evMeter"><i style="width:'+Math.min(100,Math.round(100*total/508))+'%"></i></span><small class="evRem'+(rem===0?' full':'')+'">'+(rem>0?rem+' left':'Maxed')+'</small></div>'+
   '<div class="tRows">'+rows+'</div>'+(hasHP?'<div class="hpTag">Hidden Power type: <b>'+hpType+'</b></div>':'')+'</div>'+
-  button('setstats',changed?'Apply EV / IV changes · 1 pt':'Adjust any EV or IV above · 1 pt',false,!changed||total>508);
+  button('setstats',changed?'Apply EV / IV changes · 1 BP':'Adjust any EV or IV above · 1 BP',false,!changed||total>508);
 }
 function bindTrainEvents(m,mDet){
  const boxEl=$('shop').querySelector('.trainBox');if(!boxEl)return;
@@ -650,7 +652,7 @@ function bindTrainEvents(m,mDet){
   const hpEl=boxEl.querySelector('.hpTag b');
   if(hpEl)hpEl.textContent=hpTypes[Math.floor(d.ivs.reduce((s,v,j)=>s+((v&1)<<j),0)*15/63)];
   const apply=$('shop').querySelector('[data-shop="setstats"]');
-  if(apply){apply.disabled=!changed||total>508;apply.textContent=changed?'Apply EV / IV changes · 1 pt':'Adjust any EV or IV above · 1 pt'}
+  if(apply){apply.disabled=!changed||total>508;apply.textContent=changed?'Apply EV / IV changes · 1 BP':'Adjust any EV or IV above · 1 BP'}
  };
  const setEv=(gi,val)=>{
   val=Math.max(0,Math.min(252,Math.floor(Number(val)||0)));
@@ -704,7 +706,7 @@ function renderNatureUI(m,mDet){
   return '<button type="button" data-shop="natpick:'+i+'" aria-pressed="'+isPick+'" class="'+(isCur?'curNat':'')+'"><b>'+NATURES[i]+'</b><small>'+natEffect(i)+'</small></button>';
  }).join('')+'</div></div>').join('');
  const changed=naturePick!==mDet.natIdx;
- const btnLbl=changed?'Change to '+NATURES[naturePick]+' ('+natEffect(naturePick)+') · 1 pt':'Current nature: '+NATURES[mDet.natIdx]+' · Pick another';
+ const btnLbl=changed?'Change to '+NATURES[naturePick]+' ('+natEffect(naturePick)+') · 1 BP':'Current nature: '+NATURES[mDet.natIdx]+' · Pick another';
  return '<div class="evoBox"><div class="evoStats">'+cmp+'</div><div class="natGroups">'+gridHtml+'</div></div>'+
   button('setnature',btnLbl,false,!changed);
 }
@@ -735,7 +737,7 @@ function renderMoveRows(m){
  }).join(''):'<p class="evoEmpty" style="padding:14px 0">No learnable moves match that filter.</p>';
  const picked=items.find(x=>x.id===moveState.pick);
  const oldName=moveName(m.moves[moveState.slot]);
- const btnLbl=picked?'Replace '+oldName+' with '+picked.name+' · 1 pt':'Select a move to teach · 1 pt';
+ const btnLbl=picked?'Replace '+oldName+' with '+picked.name+' · 1 BP':'Select a move to teach · 1 BP';
  return {html,picked,btnLbl};
 }
 function renderMoveUI(m){
@@ -798,7 +800,7 @@ function renderEvolveUI(m,mDet,evos,points){
   '<span class="evoArrow">→</span>'+
   '<div class="evoMon">'+(nxtArt?'<img alt="" src="data:image/png;base64,'+nxtArt+'">':'')+'<b>'+nxtName+'</b><small>'+(nxtSp.types||[]).join(' / ')+'</small></div></div>'+
   '<div class="evoStats">'+cmp+'</div></div>'+
-  button('evolve',points>=2?'Evolve '+m.name+' → '+nxtName+' · 2 pts':'Need 2 points to evolve (bank unused points)',false,points<2);
+  button('evolve',points>=2?'Evolve '+m.name+' → '+nxtName+' · 2 BP':'Need 2 BP to evolve (bank unused BP)',false,points<2);
 }
 async function rewards(){
  const b=box(),points=b.getUint8(24),canItem=typeof hasItemShop==='function'&&hasItemShop(activeBuild),canTrain=typeof hasCustomTrain==='function'&&hasCustomTrain(activeBuild),canNature=typeof hasNatureShop==='function'&&hasNatureShop(activeBuild);
@@ -811,14 +813,14 @@ async function rewards(){
  if(points&&mode==='swap'){
   if(!readSlot(offer+6).name)offer=stats.findIndex((_,i)=>readSlot(i+6).name);
   const offMon=readSlot(6+offer),offDet=readDetails(6+offer);
-  controls='<div class="row"><h3>Recruit</h3>'+button('roll','Reroll · 1 pt')+'</div>'+grid(6,'o',offer)+
-   (offMon.name?monCard(offMon,offDet,canItem)+button('swap','Replace '+m.name+' with '+offMon.name+' · 1 pt'):'');
+  controls='<div class="row"><h3>Recruit</h3>'+button('roll','Reroll · 1 BP')+'</div>'+grid(6,'o',offer)+
+   (offMon.name?monCard(offMon,offDet,canItem)+button('swap','Replace '+m.name+' with '+offMon.name+' · 1 BP'):'');
  }else if(points&&mode==='train'){
   if(canTrain){
    controls=renderTrainUI(m,mDet);
   }else{
    const choices=stats.flatMap((s,i)=>stats.flatMap((t,j)=>i!==j&&m.ev[j]>=252-m.ev[i]&&(m.ev[i]<252||m.iv[i]<31&&j===(i?0:1))?[[i+','+j,s+(m.ev[i]<252?' · take '+(252-m.ev[i])+' EVs from '+t:' · perfect IV')]]:[]));
-   controls=select('train',choices)+button('train','Max stat · 1 pt',false,!choices.length);
+   controls=select('train',choices)+button('train','Max stat · 1 BP',false,!choices.length);
   }
  }else if(points&&mode==='move'){
   if(!await send(6))return;
@@ -838,7 +840,7 @@ async function rewards(){
  }else if(points&&mode==='item'){
   const items=viableItems(m,mDet);
   const firstDesc=items[0]?(dex.items?.[items[0][0]]?.text||''):'';
-  controls=select('itemPick',items)+'<small id="itemDesc" class="itemDesc">'+firstDesc+'</small>'+button('equip','Equip item · 1 pt',false,!items.length);
+  controls=select('itemPick',items)+'<small id="itemDesc" class="itemDesc">'+firstDesc+'</small>'+button('equip','Equip item · 1 BP',false,!items.length);
  }else if(points&&mode==='nature'){
   controls=renderNatureUI(m,mDet);
  }else if(points&&mode==='evolve'){
@@ -850,12 +852,12 @@ async function rewards(){
  const tabList=canNature?['Swap','Train','Move','Item','Nature','Evolve']:canTrain?['Swap','Train','Move','Item','Evolve']:canItem?['Swap','Train','Move','Item']:['Swap','Train','Move'];
  const tabLabel=l=>l==='Evolve'&&isNFE(m.name)?'Evolve ★':l;
  const nextBoss=bosses[expanded(activeBuild)?(b.getUint8(22)+1)%bosses.length:1-b.getUint8(22)];
- const nextLbl='Heal & face '+nextBoss+(canTrain&&points?' (bank '+points+' pt'+(points===1?'':'s')+')':'');
+ const nextLbl='Heal & face '+nextBoss+(canTrain&&points?' (bank '+points+' BP)':'');
  const sheet=media('audio.json');
  const availTracks=SHOP_TRACKS.filter(([k])=>k==='off'||sheet?.shopTracks?.[k]||sheet?.roomTracks?.[k]);
  const curTrack=shopTrackKey();
  const trackPick=availTracks.length>1?'<label class="shopMusic" title="Shop music"><span>♪</span><select id="shopTrack" aria-label="Shop music">'+availTracks.map(([k,lbl])=>'<option value="'+k+'"'+(k===curTrack?' selected':'')+'>'+lbl+'</option>').join('')+'</select></label>':'';
- $('shop').innerHTML='<div class="shopHead"><h2>Victory · '+points+' point'+(points===1?'':'s')+'</h2>'+trackPick+'</div>'+grid(0,'m',member)+monCard(m,mDet,true)+(points?'<div class="tabs">'+tabList.map(label=>button('tab'+label.toLowerCase(),tabLabel(label),mode===label.toLowerCase())).join('')+'</div>'+controls:'')+'<button class="primary wide" data-shop="next">'+nextLbl+'</button>';
+ $('shop').innerHTML='<div class="shopHead"><div class="shopTitle"><h2>Victory</h2>'+bpBadge(points)+'</div>'+trackPick+'</div>'+grid(0,'m',member)+monCard(m,mDet,true)+(points?'<div class="tabs">'+tabList.map(label=>button('tab'+label.toLowerCase(),tabLabel(label),mode===label.toLowerCase())).join('')+'</div>'+controls:'')+'<button class="primary wide" data-shop="next">'+nextLbl+'</button>';
  const st=$('shopTrack');
  if(st)st.onchange=()=>{localStorage.frontierShopTrack=st.value;theme(0,'shop')};
  if(points&&mode==='train'&&canTrain)bindTrainEvents(m,mDet);
@@ -882,7 +884,7 @@ $('shop').onclick=async e=>{
  else if(a.startsWith('tab'))mode=a.slice(3);
  else if(a.startsWith('evopick:')){evoChoice=+a.slice(8)}
  else if(a.startsWith('natpick:')){naturePick=+a.slice(8)}
- else if(a==='next'){if(canTrain||!box().getUint8(24)||confirm('Leave unused points behind?'))await send(5);return}
+ else if(a==='next'){if(canTrain||!box().getUint8(24)||confirm('Leave unused BP behind?'))await send(5);return}
  else if(a==='swap'){await send(1,offer);trainDraft=null;evoChoice=0;naturePick=-1;moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'popular',list:[]}}
  else if(a==='roll')await send(2);
  else if(a==='train')await send(3,...$('train').value.split(',').map(Number));
