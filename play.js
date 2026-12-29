@@ -567,7 +567,73 @@ function bindTrainEvents(m,mDet){
   updateDom();
  };
 }
-let evoChoice=0;
+let evoChoice=0,moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'power',list:[]};
+function renderMoveRows(m){
+ const q=moveState.q.trim().toLowerCase();
+ let items=moveState.list.filter(mv=>{
+  if(moveState.cat!=='All'&&mv.cat!==moveState.cat)return false;
+  if(moveState.stab&&!mv.stab)return false;
+  if(q&&!(mv.name.toLowerCase().includes(q)||mv.type.toLowerCase().includes(q)||mv.text.toLowerCase().includes(q)||mv.cat.toLowerCase().includes(q)))return false;
+  return true;
+ });
+ if(moveState.sort==='power')items.sort((a,b)=>(b.power||0)-(a.power||0)||(b.stab-a.stab)||a.name.localeCompare(b.name));
+ else if(moveState.sort==='type')items.sort((a,b)=>a.type.localeCompare(b.type)||(b.power||0)-(a.power||0)||a.name.localeCompare(b.name));
+ else items.sort((a,b)=>a.name.localeCompare(b.name));
+ if(!items.some(x=>x.id===moveState.pick))moveState.pick=items[0]?.id||0;
+ const catTag=c=>c==='Physical'?'Phys':c==='Special'?'Spec':'Stat';
+ const html=items.length?items.map(mv=>{
+  const tc=TYPE_RGB[mv.type]||'140,132,168',cShort=catTag(mv.cat);
+  const acc=mv.acc===true?'—':mv.acc?mv.acc+'%':'—';
+  const pow=mv.cat==='Status'?'—':mv.power?String(mv.power):'Var';
+  return '<button type="button" class="mvRow" style="--tc:'+tc+'" data-mvpick="'+mv.id+'" aria-pressed="'+(mv.id===moveState.pick)+'">'+
+   '<span class="mvTop"><span class="mvName">'+mv.name+(mv.stab?'<em class="mvStab">STAB</em>':'')+'</span>'+
+   '<span class="mvType">'+mv.type+'</span><span class="mvCat '+cShort+'">'+cShort+'</span>'+
+   '<span class="mvNum">'+pow+'</span><span class="mvNum">'+acc+'</span></span>'+
+   '<span class="mvDesc">'+(mv.text||'No additional effect.')+'</span></button>';
+ }).join(''):'<p class="evoEmpty" style="padding:14px 0">No learnable moves match that filter.</p>';
+ const picked=items.find(x=>x.id===moveState.pick);
+ const oldName=moveName(m.moves[moveState.slot]);
+ const btnLbl=picked?'Replace '+oldName+' with '+picked.name+' · 1 pt':'Select a move to teach · 1 pt';
+ return {html,picked,btnLbl};
+}
+function renderMoveUI(m){
+ const slots=m.moves.map((id,i)=>{
+  const mv=dex.moves?.[id]||{},tc=TYPE_RGB[mv.type]||'140,132,168';
+  const meta=[mv.type,mv.category==='Status'?'Status':mv.power?mv.power+' BP':'Var'].filter(Boolean).join(' · ');
+  return '<button type="button" style="--tc:'+tc+'" data-mvslot="'+i+'" aria-pressed="'+(i===moveState.slot)+'"><b>'+moveName(id)+'</b><small>'+meta+'</small></button>';
+ }).join('');
+ const {html,picked,btnLbl}=renderMoveRows(m);
+ return '<div class="mvPicker"><span class="mvCap">1. Replace move slot</span><div class="mvSlots">'+slots+'</div>'+
+  '<span class="mvCap">2. Choose new move ('+moveState.list.length+' learnable)</span>'+
+  '<div class="mvBar"><input id="mvSearch" type="search" placeholder="Search move, type, or effect…" value="'+moveState.q.replace(/"/g,'&quot;')+'">'+
+  '<div class="mvFilters">'+['All','Physical','Special','Status'].map(c=>'<button type="button" data-mvcat="'+c+'" aria-pressed="'+(moveState.cat===c)+'">'+c+'</button>').join('')+
+  '<button type="button" data-mvstab="1" aria-pressed="'+moveState.stab+'">STAB</button><span class="mvSep"></span>'+
+  [['power','Power ↓'],['name','A–Z'],['type','Type']].map(([k,lbl])=>'<button type="button" data-mvsort="'+k+'" aria-pressed="'+(moveState.sort===k)+'">'+lbl+'</button>').join('')+'</div></div>'+
+  '<div class="mvHead"><span>Move</span><span>Type</span><span>Cat</span><span>Pow</span><span>Acc</span></div>'+
+  '<div class="mvList" id="mvList">'+html+'</div></div>'+
+  button('teach',btnLbl,false,!picked);
+}
+function bindMoveEvents(m){
+ const pk=$('shop').querySelector('.mvPicker');if(!pk)return;
+ const refresh=()=>{
+  const {html,picked,btnLbl}=renderMoveRows(m);
+  const list=$('mvList');if(list)list.innerHTML=html;
+  const tBtn=$('shop').querySelector('[data-shop="teach"]');
+  if(tBtn){tBtn.disabled=!picked;tBtn.textContent=btnLbl}
+  for(const el of pk.querySelectorAll('[data-mvslot]'))el.setAttribute('aria-pressed',String(+el.dataset.mvslot===moveState.slot));
+  for(const el of pk.querySelectorAll('[data-mvcat]'))el.setAttribute('aria-pressed',String(el.dataset.mvcat===moveState.cat));
+  for(const el of pk.querySelectorAll('[data-mvstab]'))el.setAttribute('aria-pressed',String(moveState.stab));
+  for(const el of pk.querySelectorAll('[data-mvsort]'))el.setAttribute('aria-pressed',String(el.dataset.mvsort===moveState.sort));
+  for(const el of pk.querySelectorAll('[data-mvpick]'))el.onclick=()=>{moveState.pick=+el.dataset.mvpick;refresh()};
+ };
+ const sIn=$('mvSearch');
+ if(sIn)sIn.oninput=e=>{moveState.q=e.target.value;refresh()};
+ for(const el of pk.querySelectorAll('[data-mvslot]'))el.onclick=()=>{moveState.slot=+el.dataset.mvslot;refresh()};
+ for(const el of pk.querySelectorAll('[data-mvcat]'))el.onclick=()=>{moveState.cat=el.dataset.mvcat;refresh()};
+ for(const el of pk.querySelectorAll('[data-mvstab]'))el.onclick=()=>{moveState.stab=!moveState.stab;refresh()};
+ for(const el of pk.querySelectorAll('[data-mvsort]'))el.onclick=()=>{moveState.sort=el.dataset.mvsort;refresh()};
+ for(const el of pk.querySelectorAll('[data-mvpick]'))el.onclick=()=>{moveState.pick=+el.dataset.mvpick;refresh()};
+}
 function renderEvolveUI(m,mDet,evos,points){
  if(!evos.length)return '<div class="evoBox"><p class="evoEmpty">'+m.name+' cannot evolve further (or its evolution is already on your team).</p></div>';
  if(!evos.includes(evoChoice))evoChoice=evos[0];
@@ -613,10 +679,17 @@ async function rewards(){
   }
  }else if(points&&mode==='move'){
   if(!await send(6))return;
+  const myTypes=dex.species?.[m.id]?.types||[];
   const moves=[];
-  for(let j=0;j<1024;j++){const id=box().getUint16(536+j*2,true);if(!id)break;if(!m.moves.includes(id))moves.push([id,moveName(id)])}
-  moves.sort((a,b)=>a[1].localeCompare(b[1]));
-  controls=select('old',m.moves.map((id,i)=>[i,'Replace '+moveName(id)]))+select('new',moves)+button('teach','Teach · 1 pt',false,!moves.length);
+  for(let j=0;j<1024;j++){
+   const id=box().getUint16(536+j*2,true);if(!id)break;
+   if(!m.moves.includes(id)){
+    const mv=dex.moves?.[id]||{},nm=moveName(id),tp=mv.type||'Normal';
+    moves.push({id,name:nm,type:tp,cat:mv.category||'Status',power:mv.power||0,acc:mv.acc,prio:mv.priority||0,text:mv.text||'',stab:mv.category!=='Status'&&myTypes.includes(tp)});
+   }
+  }
+  moveState.list=moves;
+  controls=renderMoveUI(m);
  }else if(points&&mode==='item'){
   const items=viableItems(m,mDet);
   const firstDesc=items[0]?(dex.items?.[items[0][0]]?.text||''):'';
@@ -633,6 +706,7 @@ async function rewards(){
  const nextLbl='Heal & face '+nextBoss+(canTrain&&points?' (bank '+points+' pt'+(points===1?'':'s')+')':'');
  $('shop').innerHTML='<h2>Victory · '+points+' point'+(points===1?'':'s')+'</h2>'+grid(0,'m',member)+monCard(m,mDet,true)+(points?'<div class="tabs">'+tabList.map(label=>button('tab'+label.toLowerCase(),tabLabel(label),mode===label.toLowerCase())).join('')+'</div>'+controls:'')+'<button class="primary wide" data-shop="next">'+nextLbl+'</button>';
  if(points&&mode==='train'&&canTrain)bindTrainEvents(m,mDet);
+ if(points&&mode==='move')bindMoveEvents(m);
  const ip=$('itemPick');
  if(ip)ip.onchange=()=>{const d=$('itemDesc');if(d)d.textContent=dex.items?.[+ip.value]?.text||''};
 }
@@ -650,12 +724,12 @@ $('shop').onclick=async e=>{
  }
  if(phase!==2)return;
  const canTrain=typeof hasCustomTrain==='function'&&hasCustomTrain(activeBuild);
- if(/^m\d$/.test(a)){member=+a[1];trainDraft=null;evoChoice=0}
+ if(/^m\d$/.test(a)){member=+a[1];trainDraft=null;evoChoice=0;moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'power',list:[]}}
  else if(/^o\d$/.test(a))offer=+a[1];
  else if(a.startsWith('tab'))mode=a.slice(3);
  else if(a.startsWith('evopick:')){evoChoice=+a.slice(8)}
  else if(a==='next'){if(canTrain||!box().getUint8(24)||confirm('Leave unused points behind?'))await send(5);return}
- else if(a==='swap'){await send(1,offer);trainDraft=null;evoChoice=0}
+ else if(a==='swap'){await send(1,offer);trainDraft=null;evoChoice=0;moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'power',list:[]}}
  else if(a==='roll')await send(2);
  else if(a==='train')await send(3,...$('train').value.split(',').map(Number));
  else if(a==='setstats'&&trainDraft){
@@ -663,8 +737,8 @@ $('shop').onclick=async e=>{
   for(let j=0;j<6;j++){bv.setUint16(536+2*j,trainDraft.evs[j],true);bv.setUint16(536+2*(6+j),trainDraft.ivs[j],true)}
   if(await send(12))trainDraft=null;
  }
- else if(a==='evolve'&&evoChoice){if(await send(13,0,evoChoice)){trainDraft=null;evoChoice=0}}
- else if(a==='teach')await send(4,+$('old').value,+$('new').value);
+ else if(a==='evolve'&&evoChoice){if(await send(13,0,evoChoice)){trainDraft=null;evoChoice=0;moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'power',list:[]}}}
+ else if(a==='teach'&&moveState.pick){if(await send(4,moveState.slot,moveState.pick))moveState.pick=0}
  else if(a==='equip')await send(11,0,+$('itemPick').value);
  rewards();
 };

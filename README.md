@@ -1,10 +1,19 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v10.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v11.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
 
 Frontier keeps one automatic checkpoint per installation. Save & exit before closing for the latest state. Start a single battle or daily battle without replacing the checkpoint. A confirmed new Frontier overwrites it. Losing ends the run. App updates preserve the database, but clearing site data, removing the app or device storage eviction can erase it. The import ZIP does not contain your run.
+
+## Version 11
+
+Keep your existing icon. Use Check update → Apply update → Import v11 and pick `Frontier-Game-v11.zip` once. Older checkpoints (v1–v10) stay intact and load their original ROMs offline.
+
+- **Showdown-Style Move Picker:** Upgraded the Rewards Shop **Move** tab from a plain dropdown to a searchable, filterable Showdown-style move table with type-colored slot pills, `All / Physical / Special / Status / STAB` filters, `Power ↓ / A–Z / Type` sorting, type & category badges, Power/Accuracy columns, and full move effect descriptions.
+- **Party Menu Duplicate Fix:** Fixed `DailyInspect` to match the active battler by unique `personality` instead of raw battle party index, preventing the active Pokémon from duplicating over a fainted teammate in the side panel while the in-game Pokémon party menu is open.
+- **Per-Hit Accuracy Modeling (Population Bomb, Triple Axel, Triple Kick):** Models exact stop-on-miss per-hit accuracy (including Wide Lens ×1.1, Compound Eyes, and Loaded Dice) so both expected damage and KO chance are accurate.
+- Internal checkpoint version 13 uses `pack-v13`. Keep `v12.js` (`pack-v12`) intact for v10 saves.
 
 ## Version 10
 
