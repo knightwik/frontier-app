@@ -286,7 +286,16 @@ body.docked #screen{width:min(100%,calc(150dvh - 380px));max-height:none}
 .evoStats em{font-style:normal;font-size:10px;font-weight:800}
 .evoStats em.up{color:#7cf5a4}
 .evoStats em.dn{color:#ff9090}
-@media(max-width:480px){.evoStats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.natGroups{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.natGrp{display:flex;flex-direction:column;gap:4px}
+.natCap{font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#a8a0c4}
+.natGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.natGrid button{display:flex;flex-direction:column;align-items:center;padding:6px 4px;min-height:42px;border-radius:8px;background:#1a1d30;border:1px solid #353054;color:#e9e3fb}
+.natGrid button b{font-size:12px}
+.natGrid button small{font-size:10px;color:#b2a9ce;margin-top:1px}
+.natGrid button.curNat{border-color:#7cf5a488}
+.natGrid button[aria-pressed=true]{background:#352c59;border-color:#ddfd94;box-shadow:inset 0 0 0 1px #ddfd94}
+@media(max-width:480px){.evoStats{grid-template-columns:repeat(3,minmax(0,1fr))}.natGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .mvPicker{margin:10px 0;padding:10px;border-radius:12px;background:#141626;border:1.5px solid #3f395e}
 .mvCap{display:block;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#a8a0c4;margin-bottom:6px}
 .mvSlots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px}
@@ -361,10 +370,10 @@ body.arena #tools #fight{min-width:72px}
 </style></head><body>
 <main><header><b><i>◆</i> Frontier</b><div><button id="mute">Mute</button><input type="range" id="volume" aria-label="Volume" max="100" value="30"></div></header><button id="update">Check update</button>
 <section id="importBox"><div class="tag">First launch</div><h1>Import game</h1>
-<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v13.zip from Files. Leave it zipped.</p>
+<p id="iosGuide" hidden>In Safari, tap Share → Add to Home Screen. Open Frontier from its icon before importing.</p><p>Choose Frontier-Game-v14.zip from Files. Leave it zipped.</p>
 <label class="primary" id="choose">Choose ZIP<input type="file" id="import" accept=".zip,application/zip,application/x-zip-compressed" disabled></label>
 <button hidden id="cancelImport">Cancel</button><p id="importStatus" role="status">The game and your saved run stay on this device.</p></section>
-<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v13 · Boss defeat speeches, Dreamyard music &amp; wider UI</button><button id="resume" hidden class="primary wide"></button>
+<div id="menu" hidden><button id="upgrade" class="wide" hidden>Import v14 · 1-pt Nature shop, defeat speeches &amp; Dreamyard music</button><button id="resume" hidden class="primary wide"></button>
 <section class="hero"><div class="tag" id="heroTag">Frontier Gauntlet · 153 Bosses</div><h1 id="title">Frontier</h1><small id="caption">Starting boss · Lv. 100 Singles</small><img id="portrait"  alt=""></section>
 <div class="bossPick"><select aria-label="Starting boss" id="opponent" hidden></select><button id="randBoss" title="Random starting boss">Random boss</button></div>
 <section><select aria-label="Battle mechanic" id="rule"><option value="0">Classic</option><option value="1">Mega Evolution</option><option value="2">Dynamax</option><option value="3">Terastallization</option><option value="4">Z-Moves</option></select>

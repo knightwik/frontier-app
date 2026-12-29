@@ -1,8 +1,16 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v13.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v14.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
+
+## v14 · Checkpoint 16
+
+Use Check update → Apply update → Import v14 and choose `Frontier-Game-v14.zip`. Existing runs keep their original ROM (`v15.js` preserved for v13 saves).
+
+- **1-Point Nature Change (`Nature` tab):** Spend 1 point in the Rewards Shop to change any party Pokémon's nature (all 25 natures grouped by `+Atk / +SpA / +Spe / +Def / +SpD / Neutral`, with live Lv. 100 stat delta preview).
+- **Popular Move Sorting:** Rewards Shop Move Picker now defaults to **Popular** sorting ranked by Smogon NatDex competitive usage (with `#1–#12` rank badges alongside `Power ↓`, `A–Z`, and `Type`).
+- **Fast-After-Mega (`▲ M·Fast`) Badge:** When a slower Pokémon outspeeds and KOs after Mega Evolution, its roster card shows `▲ M·Fast` paired with `M·KO` / `M·KO?` (and `Faster & KO after Mega` in Dealt).
 
 ## v13 · Checkpoint 15
 

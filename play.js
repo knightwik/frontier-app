@@ -3,7 +3,7 @@ import {backups} from './backup.js';
 import {controls} from './touch.js';
 import {createIntroController} from './intro.js';
 let v2=false,activeBuild,rule=0,dex={},loaded;
-import {media,readRom,build,prepare,modern,latest,expanded,soundtrack,hasIntros,hasItemShop,hasCustomTrain,readDex} from './install.js';
+import {media,readRom,build,prepare,modern,latest,expanded,soundtrack,hasIntros,hasItemShop,hasCustomTrain,hasNatureShop,readDex} from './install.js';
 import './offline.js';
 let saver=null,starting=false,closing=false;
 const intro=createIntroController();
@@ -675,7 +675,39 @@ function bindTrainEvents(m,mDet){
   updateDom();
  };
 }
-let evoChoice=0,moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'popular',list:[]};
+let evoChoice=0,naturePick=-1,moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'popular',list:[]};
+const NAT_STAT_NAMES=['','Atk','Def','Spe','SpA','SpD'];
+function natEffect(i){
+ const u=NAT_UP[i],d=NAT_DN[i];
+ return u>=0&&u!==d?'+'+NAT_STAT_NAMES[u]+' / −'+NAT_STAT_NAMES[d]:'Neutral';
+}
+function renderNatureUI(m,mDet){
+ if(naturePick<0||naturePick>=25)naturePick=mDet.natIdx;
+ const bs=dex.species?.[m.id]?.stats||{};
+ const order=[0,1,2,4,5,3],labels=['HP','Atk','Def','Spe','SpA','SpD'],keys=['hp','atk','def','spe','spa','spd'];
+ const cmp=order.map(gi=>{
+  const a=statVal(bs[keys[gi]],m.iv[gi],m.ev[gi],gi,mDet.natIdx);
+  const b=statVal(bs[keys[gi]],m.iv[gi],m.ev[gi],gi,naturePick);
+  const diff=b-a;
+  return '<span><small>'+labels[gi]+'</small><b>'+b+'</b>'+(diff?'<em class="'+(diff>0?'up':'dn')+'">'+(diff>0?'+':'')+diff+'</em>':'')+'</span>';
+ }).join('');
+ const groups=[
+  ['+Atk',[3,1,2,4]],
+  ['+SpA',[15,16,17,19]],
+  ['+Spe',[13,10,11,14]],
+  ['+Def',[8,5,7,9]],
+  ['+SpD',[23,20,21,22]],
+  ['Neutral',[0,6,12,18,24]],
+ ];
+ const gridHtml=groups.map(([lbl,idxs])=>'<div class="natGrp"><span class="natCap">'+lbl+'</span><div class="natGrid">'+idxs.map(i=>{
+  const isCur=i===mDet.natIdx,isPick=i===naturePick;
+  return '<button type="button" data-shop="natpick:'+i+'" aria-pressed="'+isPick+'" class="'+(isCur?'curNat':'')+'"><b>'+NATURES[i]+'</b><small>'+natEffect(i)+'</small></button>';
+ }).join('')+'</div></div>').join('');
+ const changed=naturePick!==mDet.natIdx;
+ const btnLbl=changed?'Change to '+NATURES[naturePick]+' ('+natEffect(naturePick)+') · 1 pt':'Current nature: '+NATURES[mDet.natIdx]+' · Pick another';
+ return '<div class="evoBox"><div class="evoStats">'+cmp+'</div><div class="natGroups">'+gridHtml+'</div></div>'+
+  button('setnature',btnLbl,false,!changed);
+}
 function renderMoveRows(m){
  const q=moveState.q.trim().toLowerCase();
  let items=moveState.list.filter(mv=>{
@@ -769,9 +801,10 @@ function renderEvolveUI(m,mDet,evos,points){
   button('evolve',points>=2?'Evolve '+m.name+' → '+nxtName+' · 2 pts':'Need 2 points to evolve (bank unused points)',false,points<2);
 }
 async function rewards(){
- const b=box(),points=b.getUint8(24),canItem=typeof hasItemShop==='function'&&hasItemShop(activeBuild),canTrain=typeof hasCustomTrain==='function'&&hasCustomTrain(activeBuild);
+ const b=box(),points=b.getUint8(24),canItem=typeof hasItemShop==='function'&&hasItemShop(activeBuild),canTrain=typeof hasCustomTrain==='function'&&hasCustomTrain(activeBuild),canNature=typeof hasNatureShop==='function'&&hasNatureShop(activeBuild);
  if(mode==='item'&&!canItem)mode='swap';
  if(mode==='evolve'&&!canTrain)mode='swap';
+ if(mode==='nature'&&!canNature)mode='swap';
  const grid=(start,key,chosen)=>'<div class="grid">'+stats.map((_,i)=>{const m=readSlot(i+start),d=readDetails(start+i);const art=dex.species?.[m.id]?.art?.[+!!d.shiny];return button(key+i,shinyMark(d.shiny)+(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+(m.name||'Taken'),i===chosen,!m.name)}).join('')+'</div>';
  const m=readSlot(member),mDet=readDetails(member);
  let controls='';
@@ -806,13 +839,15 @@ async function rewards(){
   const items=viableItems(m,mDet);
   const firstDesc=items[0]?(dex.items?.[items[0][0]]?.text||''):'';
   controls=select('itemPick',items)+'<small id="itemDesc" class="itemDesc">'+firstDesc+'</small>'+button('equip','Equip item · 1 pt',false,!items.length);
+ }else if(points&&mode==='nature'){
+  controls=renderNatureUI(m,mDet);
  }else if(points&&mode==='evolve'){
   if(!await send(14))return;
   const evos=[];
   for(let j=0;j<32;j++){const id=box().getUint16(536+j*2,true);if(!id)break;evos.push(id)}
   controls=renderEvolveUI(m,mDet,evos,points);
  }
- const tabList=canTrain?['Swap','Train','Move','Item','Evolve']:canItem?['Swap','Train','Move','Item']:['Swap','Train','Move'];
+ const tabList=canNature?['Swap','Train','Move','Item','Nature','Evolve']:canTrain?['Swap','Train','Move','Item','Evolve']:canItem?['Swap','Train','Move','Item']:['Swap','Train','Move'];
  const tabLabel=l=>l==='Evolve'&&isNFE(m.name)?'Evolve ★':l;
  const nextBoss=bosses[expanded(activeBuild)?(b.getUint8(22)+1)%bosses.length:1-b.getUint8(22)];
  const nextLbl='Heal & face '+nextBoss+(canTrain&&points?' (bank '+points+' pt'+(points===1?'':'s')+')':'');
@@ -842,12 +877,13 @@ $('shop').onclick=async e=>{
  }
  if(phase!==2)return;
  const canTrain=typeof hasCustomTrain==='function'&&hasCustomTrain(activeBuild);
- if(/^m\d$/.test(a)){member=+a[1];trainDraft=null;evoChoice=0;moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'popular',list:[]}}
+ if(/^m\d$/.test(a)){member=+a[1];trainDraft=null;evoChoice=0;naturePick=-1;moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'popular',list:[]}}
  else if(/^o\d$/.test(a))offer=+a[1];
  else if(a.startsWith('tab'))mode=a.slice(3);
  else if(a.startsWith('evopick:')){evoChoice=+a.slice(8)}
+ else if(a.startsWith('natpick:')){naturePick=+a.slice(8)}
  else if(a==='next'){if(canTrain||!box().getUint8(24)||confirm('Leave unused points behind?'))await send(5);return}
- else if(a==='swap'){await send(1,offer);trainDraft=null;evoChoice=0;moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'popular',list:[]}}
+ else if(a==='swap'){await send(1,offer);trainDraft=null;evoChoice=0;naturePick=-1;moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'popular',list:[]}}
  else if(a==='roll')await send(2);
  else if(a==='train')await send(3,...$('train').value.split(',').map(Number));
  else if(a==='setstats'&&trainDraft){
@@ -855,7 +891,8 @@ $('shop').onclick=async e=>{
   for(let j=0;j<6;j++){bv.setUint16(536+2*j,trainDraft.evs[j],true);bv.setUint16(536+2*(6+j),trainDraft.ivs[j],true)}
   if(await send(12))trainDraft=null;
  }
- else if(a==='evolve'&&evoChoice){if(await send(13,0,evoChoice)){trainDraft=null;evoChoice=0;moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'popular',list:[]}}}
+ else if(a==='setnature'&&naturePick>=0&&naturePick<25){if(await send(16,naturePick)){trainDraft=null;naturePick=-1}}
+ else if(a==='evolve'&&evoChoice){if(await send(13,0,evoChoice)){trainDraft=null;evoChoice=0;naturePick=-1;moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'popular',list:[]}}}
  else if(a==='teach'&&moveState.pick){if(await send(4,moveState.slot,moveState.pick))moveState.pick=0}
  else if(a==='equip')await send(11,0,+$('itemPick').value);
  rewards();
