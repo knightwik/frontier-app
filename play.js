@@ -104,8 +104,7 @@ async function theme(id,kind='battle'){
 function startRoom(id){
  stopMusic();warmClick();
  theme(id,'room');
- if(localStorage.frontierIntro==='off'||localStorage.frontierIntro==='vs')warm(id,'battle');
- else if(cue(id,'room')?.url!==cue(id,'encounter')?.url)warm(id,'encounter');
+ if(cue(id,'room')?.url!==cue(id,'encounter')?.url)warm(id,'encounter');
 }
 const bosses=['Red','Cynthia'],stats=['HP','Attack','Defense','Speed','Sp. Atk','Sp. Def'];
 let boss=0,seed,emu,pace,ram=-1,tick,files,names,phase=0,round=0,speed=Number(localStorage.frontierRate)||1;
@@ -115,17 +114,21 @@ function locate(a,magic,ok=()=>true){
   if(a[i+1]===82&&a[i+2]===79&&magic.every((c,j)=>a[i+j]===c)&&ok(i))return i;
  return -1;
 }
+const randSeed=()=>crypto.getRandomValues(new Uint32Array(1))[0]||1;
 function choose(i){
  const rec=media('roster.json')?.[i-2];
+ const dlg=media('dialogues.json')?.[i];
  if(!bosses[i])return say('Import the latest game ZIP first.');
- boss=i;$('title').textContent=bosses[i];$('portrait').src=rec?'data:image/png;base64,'+rec.art:media(bosses[i].toLowerCase()+'.png');
+ boss=i;localStorage.frontierBoss=i;
+ $('title').textContent=bosses[i];
+ $('portrait').src=rec?'data:image/png;base64,'+rec.art:media(bosses[i].toLowerCase()+'.png');
  $('opponent').value=i;
- $('caption').textContent=rec?.ace?'Ace · '+rec.ace.replace('_',' '):'Lv. 100 · Singles';
- ['red','cynthia'].forEach((id,j)=>$(id).setAttribute('aria-pressed',String(i===j)));
+ if($('heroTag'))$('heroTag').textContent=dlg?'Frontier · '+dlg.region+' · '+dlg.title:'Frontier Gauntlet · '+bosses.length+' Bosses';
+ $('caption').textContent=(rec?.ace?'Ace · '+rec.ace.replace('_',' ')+' · ':'')+'Starting boss · Lv. 100 Singles';
 }
-$('seed').value=dailySeed(today());
-$('red').onclick=()=>choose(0);$('cynthia').onclick=()=>choose(1);
-$('random').onclick=()=>$('seed').value=crypto.getRandomValues(new Uint32Array(1))[0]||1;
+$('seed').value=randSeed();
+$('random').onclick=()=>$('seed').value=randSeed();
+if($('randBoss'))$('randBoss').onclick=()=>choose(Math.floor(Math.random()*bosses.length));
 async function get(path){
  const res=await fetch(path);if(!res.ok)throw Error('Missing '+path);
  return res;
@@ -159,12 +162,7 @@ async function menu(){
  $('rule').value=localStorage.frontierRule||'0';
  $('rule').onchange=()=>localStorage.frontierRule=$('rule').value;
  if($('rule').selectedOptions[0]?.disabled)$('rule').value=0;
- if($('introMode')){
-  $('introMode').hidden=!hasIntros(build);
-  $('introMode').value=localStorage.frontierIntro||'full';
-  $('introMode').onchange=()=>localStorage.frontierIntro=$('introMode').value;
- }
- $('practice').onclick=()=>{$('random').click();boot(false)};
+ $('practice').onclick=()=>{$('seed').value=randSeed();choose(Math.floor(Math.random()*bosses.length));boot(false)};
  $('resume').hidden=$('backup').hidden=!save;
  $('resume').textContent=save?'Resume · '+bosses[save.opponent]+' · Round '+save.round+(save.phase===2?' · Rewards':save.phase===6?' · Arena':save.phase===7?' · Intro':''):'';
  $('go').textContent=save?'New Frontier':'Start Frontier';
@@ -268,9 +266,9 @@ function poll(){
   const protag=media('protags.json')?.[info?.protag];
   const rec=media('roster.json')?.[bid-2];
   const bossArtUrl=rec?'data:image/png;base64,'+rec.art:media(bosses[bid].toLowerCase()+'.png');
-  const mode=localStorage.frontierIntro||'full';
+  const mode='full';
   warmClick();
-  if(mode==='full'&&!cue(bid,'encounter')&&!playingURL&&cue(bid,'room'))startRoom(bid);
+  if(!cue(bid,'encounter')&&!playingURL&&cue(bid,'room'))startRoom(bid);
   warm(bid,'battle');
   intro.play({
    bossId:bid,info,font:media("dialogue-font.json"),protag,bossArtUrl,mode,
@@ -282,14 +280,11 @@ function poll(){
   return;
  }
  if(p===2){member=offer=0;mode='swap';rewards();$('shop').scrollIntoView()}
- else if(p!==1){$('shop').innerHTML='<h2>'+({3:'Defeat',4:'Victory',5:'Team unavailable'}[p]||'Battle ended')+'</h2><button class="wide primary">Back to menu</button>';$('shop').innerHTML+='<div class="tabs"><button id="retry">Retry</button><button id="another">Random team</button><button id="today">Daily</button></div>';
- $('shop').querySelector('button').onclick=()=>stop();
- for(const key of ['retry','another','today'])$(key).onclick=async()=>{
-  const run=!!saver;await stop();if(emu)return;
-  if(key==='today')return $('daily').click();
-  if(key==='another')$('random').click();
-  $('rule').value=rule;boot(run);
- }}
+ else if(p!==1){
+  const foeName=bosses[b.getUint8(22)]||'Opponent';
+  const msg=p===4?('Victory vs '+foeName+'!'):p===3?(saver?'Frontier run ended on Round '+r+' vs '+foeName+'.':'Defeated by '+foeName+'.'):'Team unavailable.';
+  stop().then(()=>{$('seed').value=randSeed();say(msg)});
+ }
 }
 for(const el of document.querySelectorAll('[data-key]')){
  const key=el.dataset.key;
@@ -465,12 +460,14 @@ backups(async save=>{choose(save.boss);$('seed').value=save.seed;await boot(true
 prepare(async()=>{
  const roster=media('roster.json')||[],picker=$('opponent');
  bosses.splice(2,Infinity,...roster.map(b=>b.name));
- picker.hidden=!roster.length;picker.replaceChildren();
+ picker.hidden=false;picker.replaceChildren();
  const groups=new Map();
  [{name:'Red',region:'Kanto'},{name:'Cynthia',region:'Sinnoh'},...roster].forEach(({name,region},i)=>{
   if(!groups.has(region)){const group=document.createElement('optgroup');group.label=region;groups.set(region,group);picker.append(group)}
   groups.get(region).append(new Option(name,i));
  });
+ for(const [region,group] of groups)group.label=region+' ('+group.children.length+')';
  picker.onchange=()=>choose(+picker.value);
- choose(0);await menu()
+ const savedBoss=localStorage.frontierBoss!==undefined?Number(localStorage.frontierBoss):-1;
+ choose(Number.isInteger(savedBoss)&&bosses[savedBoss]?savedBoss:0);await menu()
 });
