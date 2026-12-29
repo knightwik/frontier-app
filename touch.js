@@ -56,7 +56,14 @@ export function controls(state){
  document.addEventListener('visibilitychange',release);
  $('exit').addEventListener('click',release,true);
  $('team').addEventListener('click',release,true);
+ screen.oncontextmenu=e=>{
+  const {emu,phase}=state();
+  if(!emu||![1,6].includes(phase))return;
+  e.preventDefault();
+  if(!held)pulse('b');
+ };
  screen.onpointerdown=e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
   if(!enabled||held||![1,6].includes(state().phase))return;
   screen.setPointerCapture(e.pointerId);
   start=[e.clientX,e.clientY,e.pointerId];

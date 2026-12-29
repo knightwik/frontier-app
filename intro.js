@@ -195,10 +195,12 @@ export function createIntroController(){
   const shift=Math.round(196*(1-clamp((t-.68)/.39)));
   if(t>.68)for(const side of [-1,1]){
    g.save();if(side===1){g.translate(360,0);g.scale(-1,1)}
-   g.translate(-shift,0);if(side===-1){fill('#ed0902',164,40,31,80);fill('white',164,40,31,4);fill('white',164,116,31,4)}g.beginPath();g.moveTo(0,40);g.lineTo(190,40);g.lineTo(166,58);g.lineTo(191,77);g.lineTo(166,96);g.lineTo(189,120);g.lineTo(0,120);g.clip();
+   g.translate(-shift,0);
    const grad=g.createLinearGradient(0,44,0,116);
    const hues=side<0?['#540200','#ed0902','#ff714b']:['#101b40','#536090','#b9c8ef'];
    [0,1,2,1,0].forEach((v,i)=>grad.addColorStop(i/4,hues[v]));
+   if(side===-1){fill(grad,164,40,31,80);fill('white',164,40,31,4);fill('white',164,116,31,4)}
+   g.beginPath();g.moveTo(0,40);g.lineTo(190,40);g.lineTo(166,58);g.lineTo(191,77);g.lineTo(166,96);g.lineTo(189,120);g.lineTo(0,120);g.clip();
    fill(grad,0,40,200,80);
    for(let i=0;i<17;i++)fill('#ffffff45',((i*31+t*390)%270)-80,45+i*4,15+i*3,1);
    fill('#fff',0,40,200,4);fill('#fff',0,116,200,4);g.restore()
