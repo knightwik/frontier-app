@@ -67,8 +67,8 @@ export function arenaPanel({dock,state,box,readSlot,names,moveName,dex,rule,v2,c
   const detail=[moveType,meta.category,meta.power?'Power '+meta.power:statusMove?'':'Variable power',meta.acc===true?'Always hits':meta.acc?meta.acc+'% accuracy':'',meta.priority?'Priority '+meta.priority:''].filter(Boolean).join(' · ');
   return '<details class="attack" style="--tc:'+tc+'"><summary><span class="attackName">'+display+'</span><span class="hit">'+acc+'</span><strong class="avg">'+mainVal+'</strong><span class="ko">'+catLabel+'</span><span class="range">'+(moveType||'')+'</span></summary><small>'+detail+'</small><p>'+(meta.text||'No additional effect.')+'</p></details>';
  }
- function draw(){
-  const opened=[...panel.querySelectorAll('details')].map(d=>d.open);
+ function draw(keepOpen=true){
+  const opened=keepOpen?[...panel.querySelectorAll('details')].map(d=>d.open):[];
   const m=team[state.chosen];
   const headInfo='<div><div class="monHead"><b>'+shinyTag(m)+m.name+'</b>'+hpBar(m)+'</div><small>'+[dex.species?.[m.id]?.types?.join('/'),m.speed!=null?'Speed '+m.speed:'',m.item==='Choice Scarf'?'Scarf':'',rule===3&&m.tera?'Tera '+m.tera:''].filter(Boolean).join(' · ')+'</small><details><summary>'+m.ability+' · '+(m.item||'No item')+'</summary><p>'+(m.abilityData?.text||'')+'</p><p>'+(m.itemData?.text||'')+'</p><small>Lv. 100 · '+(NATURES[m.nature]||'Hardy')+'<br>Stat · Base / EV / IV</small>'+m.ev.map((v,i)=>statLine(m,v,i)).join('<br>')+'</details></div>';
   panel.innerHTML='<div class="grid roster">'+team.map((x,i)=>'<button class="'+(i===0?'lead':'')+'" data-slot="'+i+'" aria-pressed="'+(i===state.chosen)+'">'+shinyCorner(x)+art(x)+x.name+hpBar(x,true)+'<small class="rstat">'+(i===0?'<span class="strike sure">Lead</span>':(x.speed!=null?'Spe '+x.speed:''))+'</small></button>').join('')+'</div>'+
@@ -77,14 +77,15 @@ export function arenaPanel({dock,state,box,readSlot,names,moveName,dex,rule,v2,c
    '<div class="prebattle"><div class="column"><h3>'+(state.chosen===0?'Lead':'Slot '+(state.chosen+1))+'</h3>'+headInfo+m.moves.filter(Boolean).map(id=>moveCard(m,id)).join('')+'</div></div>';
   for(const el of panel.querySelectorAll('[data-slot]'))el.onclick=()=>{
    const target=+el.dataset.slot;
-   if(state.swap&&canReorder){if(target!==state.chosen)onSwap(state.chosen,target);else{state.swap=false;draw()}return}
-   state.chosen=target;draw();
+   if(state.swap&&canReorder){if(target!==state.chosen)onSwap(state.chosen,target);else{state.swap=false;draw(true)}return}
+   const changed=target!==state.chosen;
+   state.chosen=target;draw(!changed);
   };
   panel.querySelector('#leadBtn').onclick=()=>{if(canReorder&&state.chosen)onSwap(state.chosen,0)};
-  panel.querySelector('#swapBtn').onclick=()=>{if(!canReorder)return;state.swap=!state.swap;draw()};
+  panel.querySelector('#swapBtn').onclick=()=>{if(!canReorder)return;state.swap=!state.swap;draw(true)};
   panel.querySelectorAll('details').forEach((el,i)=>el.open=!!opened[i]);
  }
- draw();if(dock)return;
+ draw(true);if(dock)return;
  $('formation').hidden=true;panel.hidden=false;
  if(!dialog.open){dialog.showModal();dialog.scrollTop=0}
  dialog.onclose=()=>{state.swap=false};
@@ -138,8 +139,9 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
  }
  for(const m of team)if(!m.active)m.speed=applySpeedMult(m,m.speed);
  if(!team[0].max||!team[6].max)return dock?undefined:say('Wait until both teams enter battle.');
+ const prevMine=selection.mine,prevTheirs=selection.theirs;
  if(selection.active!==current||selection.enemy!==enemy)Object.assign(selection,{active:current,enemy,mine:current,theirs:enemy});
- let {mine,theirs,crit=false}=selection;
+ let {mine,theirs,crit=false,foeMega=true}=selection;
  const hp=m=>Math.ceil(100*m.hp/m.max)+'%';
  const tag=m=>[...m.boost,m.acc,m.evasion].map((n,i)=>n?['Atk','Def','Spe','SpA','SpD','Acc','Eva'][i]+(n>0?'+':'')+n:'').filter(Boolean).join(' ');
  const art=m=>portrait(m,dex);
@@ -215,6 +217,7 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
  }
  const isMegaName=n=>/\bMega(?:\s+[XYZ])?$|(?:-Mega(?:-[XYZ])?)$/i.test(n);
  const alreadyMega=team.slice(0,6).some(x=>!x.megaPreview&&(x.gimmick===1||isMegaName(x.name)));
+ const foeAlreadyMega=team.slice(6).some(x=>!x.megaPreview&&(x.gimmick===1||isMegaName(x.name)));
  function applyMegaTo(src,foeRef){
   const mega=megaInfo(src.name,src.item);
   if(!mega)return null;
@@ -231,9 +234,22 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   m.speed=applySpeedMult(m,stagedSpe);
   return m;
  }
+ const foeCanMega=f=>rule===1&&!foeAlreadyMega&&!f.megaPreview&&f.gimmick!==1&&!isMegaName(f.name)&&!!megaInfo(f.name,f.item);
+ function effectiveFoe(f0,allyRef){
+  if(foeMega&&foeCanMega(f0)){
+   const mf=applyMegaTo(f0,allyRef);
+   if(mf)return mf;
+  }
+  return cloneMon(f0);
+ }
+ function pairWithFoe(p0,f0){
+  const p=cloneMon(p0);
+  const q=effectiveFoe(f0,p);
+  return pairFor(p,q);
+ }
  function koBadge(m0){
   if(!m0.hp||!team[theirs].hp)return {spd:null,badge:null,note:''};
-  const [m,foe]=pairFor(m0,team[theirs]);
+  const [m,foe]=pairWithFoe(m0,team[theirs]);
   const cmp=(a,b)=>a===b?0:(a>b)===!!trick?-1:1;
   const baseCmp=cmp(m.speed,foe.speed);
   const baseSpd=baseCmp===0?{cls:'tie',text:'= Tie',tip:'Speed tie ('+m.speed+' vs '+foe.speed+')'}:baseCmp<0?{cls:'slow',text:'▼ Slow',tip:'Slower ('+m.speed+' vs '+foe.speed+')'}:{cls:'fast',text:'▲ Fast',tip:'Faster ('+m.speed+' vs '+foe.speed+')'};
@@ -242,8 +258,9 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   const baseNoCrit=Math.max(0,...baseRows.map(r=>r.koNoCrit));
   let megaBest=0,megaNoCrit=0,megaSpd=null;
   if(rule===1&&!alreadyMega&&!m0.megaPreview){
-   const foeCopy=cloneMon(team[theirs]);
-   const mMega=applyMegaTo(m0,foeCopy);
+   const mCopy=cloneMon(m0);
+   const foeCopy=effectiveFoe(team[theirs],mCopy);
+   const mMega=applyMegaTo(mCopy,foeCopy);
    if(mMega){
     const [mp,fq]=pairFor(mMega,foeCopy);
     const megaRows=mp.moves.map((id,i)=>row(mp,fq,id,i,true));
@@ -262,10 +279,14 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   if(megaPossible)return {spd:megaSpd||baseSpd,badge:{cls:'mega',text:'M·KO?',tip:(megaSpd?'Faster & possible':'Possible')+' KO only after Mega Evolution ('+koFmt(megaBest)+')'},note:(megaSpd?'Faster & KO only after Mega (':'KO only after Mega (')+koFmt(megaBest)+')'};
   return {spd:baseSpd,badge:null,note:''};
  }
- function draw(){
-  const [a,o]=pairFor(team[mine],team[theirs]);
-  Object.assign(selection,{mine,theirs,crit});
-  const opened=[...panel.querySelectorAll('details')].map(d=>d.open);
+ function draw(keepDealt=true,keepTaken=true){
+  const [a,o]=pairWithFoe(team[mine],team[theirs]);
+  const canFoeMega=foeCanMega(team[theirs]);
+  Object.assign(selection,{mine,theirs,crit,foeMega});
+  const cols=panel.querySelectorAll('.both .column');
+  const openDealt=keepDealt&&cols[0]?[...cols[0].querySelectorAll('details')].map(d=>d.open):[];
+  const openTaken=keepTaken&&cols[1]?[...cols[1].querySelectorAll('details')].map(d=>d.open):[];
+  const openKey=!!panel.querySelector('details.key')?.open;
   const mineBadge=koBadge(team[mine]);
   function speed(m0){
    const r=koBadge(m0);
@@ -273,17 +294,22 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   }
   const foes=team.slice(6).map((m,i)=>({m,idx:i+6})).filter(x=>x.m.max).sort((x,y)=>(y.m.hp>0)-(x.m.hp>0)||x.idx-y.idx);
   const column=(p,q,label,note='')=>'<div class="column"><h3>'+label+'</h3>'+info(p,note)+p.moves.map((id,i)=>row(p,q,id,i).content).join('')+'</div>';
+  const foeMegaBtn=canFoeMega?'<button id="foeMega" class="foeMega" aria-pressed="'+foeMega+'" title="Simulate opponent Mega Evolution">Foe Mega</button>':'';
   panel.innerHTML='<div class="grid roster">'+team.slice(0,6).map((m,i)=>'<button class="'+(m.hp?'':'out')+'" data-mine="'+i+'" aria-pressed="'+(i===mine)+'">'+shinyCorner(m)+art(m)+'<span class="rname">'+m.name+'</span>'+hpBar(m,true)+'<span class="rstat">'+speed(m)+'</span></button>').join('')+'</div>'+
-   '<div class="target"><select aria-label="Opponent">'+foes.map(({m,idx})=>'<option class="'+(m.hp?'':'out')+'" value="'+idx+'" '+(idx===theirs?'selected':'')+'>'+(m.hp?m.name+' · '+hp(m):m.name+' · 0%')+'</option>').join('')+'</select><button id="crit" aria-pressed="'+crit+'">Crit</button></div>'+
+   '<div class="target"><select aria-label="Opponent">'+foes.map(({m,idx})=>'<option class="'+(m.hp?'':'out')+'" value="'+idx+'" '+(idx===theirs?'selected':'')+'>'+(m.hp?m.name+' · '+hp(m):m.name+' · 0%')+'</option>').join('')+'</select>'+foeMegaBtn+'<button id="crit" aria-pressed="'+crit+'">Crit</button></div>'+
    '<small class="field">'+['Speed '+a.speed+' vs '+o.speed,a.weather,terrain,trick?'Trick Room':''].filter(Boolean).join(' · ')+'</small>'+
    '<div class="both">'+column(a,o,'Dealt',mineBadge.note)+column(o,a,'Taken')+'</div>'+
-   '<details class="key"><summary>How to read damage</summary>Bold numbers show average non-crit damage on hit with the range below. Hit chance and KO chance (factoring in accuracy and weighted crit probability) appear on the right. Color-coded Fast / Slow / Tie pills show turn order. Delayed moves (Future Sight, Doom Desire) do not trigger top KO badges. Purple M·KO / M·KO? badges show KOs only possible after Mega Evolution. Bench Intimidate auto-applies −1 Atk on switch-in.</details>';
-  for(const el of panel.querySelectorAll('[data-mine]'))el.onclick=()=>{mine=+el.dataset.mine;draw()};
-  panel.querySelector('select').onchange=e=>{theirs=+e.target.value;e.target.blur();draw()};
-  panel.querySelector('#crit').onclick=()=>{crit=!crit;draw()};
-  panel.querySelectorAll('details').forEach((el,i)=>el.open=!!opened[i]);
+   '<details class="key"><summary>How to read damage</summary>Bold numbers show average non-crit damage on hit with the range below. Hit chance and KO chance (factoring in accuracy and weighted crit probability) appear on the right. Color-coded Fast / Slow / Tie pills show turn order. Delayed moves (Future Sight, Doom Desire) do not trigger top KO badges. Purple M·KO / M·KO? badges show KOs only possible after Mega Evolution (and M·Fast when Mega flips speed order). Foe Mega defaults on whenever the opponent holds its Mega Stone. Bench Intimidate auto-applies −1 Atk on switch-in.</details>';
+  for(const el of panel.querySelectorAll('[data-mine]'))el.onclick=()=>{const next=+el.dataset.mine,same=next===mine;mine=next;draw(same,true)};
+  panel.querySelector('select').onchange=e=>{const next=+e.target.value,same=next===theirs;theirs=next;e.target.blur();draw(true,same)};
+  const fm=panel.querySelector('#foeMega');if(fm)fm.onclick=()=>{foeMega=!foeMega;draw(true,true)};
+  panel.querySelector('#crit').onclick=()=>{crit=!crit;draw(true,true)};
+  const newCols=panel.querySelectorAll('.both .column');
+  if(newCols[0])newCols[0].querySelectorAll('details').forEach((el,i)=>el.open=!!openDealt[i]);
+  if(newCols[1])newCols[1].querySelectorAll('details').forEach((el,i)=>el.open=!!openTaken[i]);
+  const keyEl=panel.querySelector('details.key');if(keyEl)keyEl.open=openKey;
  }
- draw();if(dock)return;
+ draw(prevMine===undefined||prevMine===mine,prevTheirs===undefined||prevTheirs===theirs);if(dock)return;
 dialog.showModal();dialog.scrollTop=0;pace.pause();
  dialog.onclose=()=>pace.resume();
  dialog.onclick=e=>{if(e.target===dialog||e.target.id==='close')dialog.close()};
