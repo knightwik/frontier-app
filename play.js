@@ -27,12 +27,36 @@ function decode(url){
  }
  return pending.get(url);
 }
+const SHOP_TRACKS=[
+ ['enc_Gb465','Emerald · Battle Tower'],
+ ['enc_Gb469','Emerald · Battle Factory'],
+ ['enc_Gb467','Emerald · Battle Dome'],
+ ['enc_Gb463','Emerald · Battle Palace'],
+ ['enc_Gb458','Emerald · Battle Arena'],
+ ['enc_Gb468','Emerald · Battle Pike'],
+ ['enc_Pl1092','Platinum · Battle Tower'],
+ ['enc_Pl1193','Platinum · Battle Castle'],
+ ['enc_Pl1192','Platinum · Battle Hall'],
+ ['enc_Pl1191','Platinum · Battle Arcade'],
+ ['enc_Bl1067','Black 2 · Battle Subway'],
+ ['enc_Xbattle_house','Kalos · Battle Maison'],
+ ['enc_Pl1195','Platinum · Battle Factory'],
+ ['off','Silent'],
+];
+function shopTrackKey(){
+ const saved=localStorage.frontierShopTrack;
+ if(saved&&SHOP_TRACKS.some(([k])=>k===saved))return saved;
+ return 'enc_Gb465';
+}
 function cue(id,kind){
  const sheet=media('audio.json');
  if(!sheet||(!soundtrack(activeBuild)&&id>1))return;
  if(kind==='shop'){
-  const key='enc_Pl1195',meta=sheet.roomTracks?.[key];
-  return meta?{url:media(key+'.m4a'),meta}:undefined;
+  const key=shopTrackKey();
+  if(key==='off')return null;
+  const meta=sheet.roomTracks?.[key]||sheet.roomTracks?.enc_Gb465||sheet.roomTracks?.enc_Pl1195;
+  const resolved=sheet.roomTracks?.[key]?key:sheet.roomTracks?.enc_Gb465?'enc_Gb465':'enc_Pl1195';
+  return meta?{url:media(resolved+'.m4a'),meta}:undefined;
  }
  const [keys,tracks]=kind==='room'?[sheet.rooms,sheet.roomTracks]:
   kind==='encounter'?[sheet.encounters,sheet.encTracks]:[sheet.bosses,sheet.tracks];
@@ -67,6 +91,7 @@ function stopMusic(){
 }
 async function theme(id,kind='battle'){
  const next=cue(id,kind);
+ if(next===null){stopMusic();return}
  // No encounter cue means the room continues. A repeated cue must not restart.
  if(!next&&kind!=='battle')return;
  if(!next&&id>1)return;
@@ -271,7 +296,9 @@ function poll(){
  else if(hasIntros(activeBuild)&&p===6)startRoom(b.getUint8(22));
  $('game').classList.toggle('ended',!active);
  if(p!==phase){releaseKeys();if(p===6)arenaSel={chosen:0,swap:false}}
- phase=p;round=r;updateControls();positionPanel();say('');$('round').textContent=bosses[b.getUint8(22)]+' · Round '+r;
+ phase=p;round=r;updateControls();positionPanel();say('');
+ const tierTag=r>=7?' · Apex':r>=5?' · Master':r>=3?' · Tactical':'';
+ $('round').textContent=bosses[b.getUint8(22)]+' · Round '+r+tierTag;
  if(dock&&p===1){snapshot='';lastRead=0;$('match').textContent='Reading teams…';}
  $('shop').hidden=active;$('pad').hidden=!active||p===7;document.body.classList.toggle('playing',active);
  if(saver){if(p===3)$('exit').textContent='Menu';saver.flush()}
@@ -464,7 +491,11 @@ function viableItems(m,det){
  const byName=new Map();
  for(const [id,it] of Object.entries(dex.items||{}))if(it?.name&&!byName.has(norm(it.name)))byName.set(norm(it.name),Number(id));
  for(const [id,nm] of Object.entries(names.items||{}))if(nm&&!byName.has(norm(nm)))byName.set(norm(nm),Number(id));
- return want.map(nm=>[byName.get(norm(nm)),nm]).filter(([id])=>id&&id!==m.itemId);
+ // Only rank options the shop can offer. Unranked items retain synergy order.
+ const ranks=new Map((sp.usage||[]).map((name,i)=>[name,i]));
+ const rank=([,name])=>ranks.get(norm(name))??Infinity;
+ return want.map(nm=>[byName.get(norm(nm)),nm]).filter(([id])=>id&&id!==m.itemId)
+  .sort((a,b)=>rank(a)-rank(b));
 }
 let trainDraft=null;
 function syncTrainDraft(m){
@@ -704,7 +735,13 @@ async function rewards(){
  const tabLabel=l=>l==='Evolve'&&isNFE(m.name)?'Evolve ★':l;
  const nextBoss=bosses[expanded(activeBuild)?(b.getUint8(22)+1)%bosses.length:1-b.getUint8(22)];
  const nextLbl='Heal & face '+nextBoss+(canTrain&&points?' (bank '+points+' pt'+(points===1?'':'s')+')':'');
- $('shop').innerHTML='<h2>Victory · '+points+' point'+(points===1?'':'s')+'</h2>'+grid(0,'m',member)+monCard(m,mDet,true)+(points?'<div class="tabs">'+tabList.map(label=>button('tab'+label.toLowerCase(),tabLabel(label),mode===label.toLowerCase())).join('')+'</div>'+controls:'')+'<button class="primary wide" data-shop="next">'+nextLbl+'</button>';
+ const sheet=media('audio.json');
+ const availTracks=SHOP_TRACKS.filter(([k])=>k==='off'||sheet?.roomTracks?.[k]);
+ const curTrack=shopTrackKey();
+ const trackPick=availTracks.length>1?'<label class="shopMusic" title="Shop music"><span>♪</span><select id="shopTrack" aria-label="Shop music">'+availTracks.map(([k,lbl])=>'<option value="'+k+'"'+(k===curTrack?' selected':'')+'>'+lbl+'</option>').join('')+'</select></label>':'';
+ $('shop').innerHTML='<div class="shopHead"><h2>Victory · '+points+' point'+(points===1?'':'s')+'</h2>'+trackPick+'</div>'+grid(0,'m',member)+monCard(m,mDet,true)+(points?'<div class="tabs">'+tabList.map(label=>button('tab'+label.toLowerCase(),tabLabel(label),mode===label.toLowerCase())).join('')+'</div>'+controls:'')+'<button class="primary wide" data-shop="next">'+nextLbl+'</button>';
+ const st=$('shopTrack');
+ if(st)st.onchange=()=>{localStorage.frontierShopTrack=st.value;theme(0,'shop')};
  if(points&&mode==='train'&&canTrain)bindTrainEvents(m,mDet);
  if(points&&mode==='move')bindMoveEvents(m);
  const ip=$('itemPick');

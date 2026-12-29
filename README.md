@@ -1,8 +1,21 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v11.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v12.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
+
+## v12 · Checkpoint 14
+
+Use Check update → Apply update → Import v12 and choose `Frontier-Game-v12.zip`. Existing runs keep their original ROM. Start a new run for progressive boss difficulty and the expanded tutor. Keep `v13.js` for v11 saves.
+
+- **Progressive Boss Difficulty (Original Teams Locked):** Every boss keeps its exact original 6 Pokémon and signature Ace with zero hidden stat boosts, while scaling progressively across Frontier rounds:
+  - **Rounds 1–2:** Baseline sets + `AI_FLAG_TRY_TO_2HKO` & `AI_FLAG_SMART_TERA`.
+  - **Rounds 3–4 (Tactical):** Upgraded competitive held items across the team + party-aware/PP-stall-aware switch prediction (`KNOW_OPPONENT_PARTY`, `ASSUME_STAB`, `ASSUME_STATUS_MOVES`, `WEIGH_ABILITY_PREDICTION`, `PP_STALL_PREVENTION`, `PREDICT_SWITCH`).
+  - **Rounds 5–6 (Master):** Back 3 Pokémon (including the Ace) upgrade to full Smogon NatDex competitive movesets, items, abilities, natures, and EV spreads (preserving Mega Stones/Z-Crystals on the Ace) + `OMNISCIENT` incoming-mon prediction (`PREDICT_INCOMING_MON`).
+  - **Rounds 7+ (Apex):** Full 6-Pokémon Smogon NatDex competitive sets + `PREDICT_MOVE` & `ACE_POKEMON`.
+- **Shop Music Selector:** Switched the default Rewards Shop music from Platinum Battle Factory to **Emerald · Battle Tower**, and added a live-switching **♪ Shop Music** picker in the Rewards Shop header with 13 bundled Frontier/facility themes (Emerald Tower/Factory/Dome/Palace/Arena/Pike, Platinum Tower/Castle/Hall/Arcade/Factory, Black 2 Battle Subway, Kalos Battle Maison) plus Silent.
+- **Expanded Gen 8/9 Move Tutor, Item Icons & Competitive Rankings:** Added Gen 8/9 TM/TR/Tutor learnsets (e.g., Archeops Dual Wingbeat), ranked shop items by Smogon NatDex singles usage, added held item icons on the team strip, fixed Mega preview ability descriptions and move-list scrolling, and switched IndexedDB pack storage to `Blob` for >128 MB packages.
+
 
 Frontier keeps one automatic checkpoint per installation. Save & exit before closing for the latest state. Start a single battle or daily battle without replacing the checkpoint. A confirmed new Frontier overwrites it. Losing ends the run. App updates preserve the database, but clearing site data, removing the app or device storage eviction can erase it. The import ZIP does not contain your run.
 

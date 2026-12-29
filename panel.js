@@ -1,4 +1,11 @@
 import {estimate,megaInfo} from './vendor/estimate.js';
+function portrait(m,dex){
+ const src=dex.species?.[m.id]?.art?.[+!!m.shiny];
+ const item=dex.items?.[m.itemId];
+ if(!src)return '';
+ const badge=item?.icon?'<img class="held" alt="'+item.name+'" title="'+item.name+'" src="data:image/png;base64,'+item.icon+'">':'';
+ return '<span class="portrait"><img alt="" src="data:image/png;base64,'+src+'">'+badge+'</span>';
+}
 const TYPES='- Normal Fighting Flying Poison Ground Rock Bug Ghost Steel Unknown Fire Water Grass Electric Psychic Ice Dragon Dark Fairy Stellar'.split(' ');
 const TYPE_COLORS={Normal:'168,167,122',Fire:'238,129,48',Water:'99,144,240',Electric:'247,208,44',Grass:'122,199,76',Ice:'150,217,214',Fighting:'194,46,40',Poison:'163,62,161',Ground:'226,191,101',Flying:'169,143,243',Psychic:'249,85,135',Bug:'166,185,26',Rock:'182,161,54',Ghost:'129,98,172',Dragon:'124,82,252',Dark:'146,116,96',Steel:'183,183,206',Fairy:'214,133,173',Stellar:'112,214,232'};
 const NATURES='Hardy Lonely Brave Adamant Naughty Bold Docile Relaxed Impish Lax Timid Hasty Serious Jolly Naive Modest Mild Quiet Bashful Rash Calm Gentle Sassy Careful Quirky'.split(' ');
@@ -16,7 +23,7 @@ const hpBar=(m,compact=false)=>{
 };
 export function arenaPanel({dock,state,box,readSlot,names,moveName,dex,rule,v2,canReorder=true,onSwap}){
  const dialog=document.querySelector('dialog'),panel=document.getElementById('match'),b=box();
- const art=m=>{const src=dex.species?.[m.id]?.art?.[+!!m.shiny];return src?'<img alt="" src="data:image/png;base64,'+src+'">':''};
+ const art=m=>portrait(m,dex);
  const calcStat=(base,iv,ev,i,nat)=>{
   if(base==null)return null;
   if(i===0)return base===1?1:Math.floor(2*base+iv+Math.floor(ev/4))+110;
@@ -119,7 +126,7 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   if(mega){
    m.hadIntimidate=m.ability==='Intimidate';
    m.name=mega.name;m.megaPreview=true;m.typesOverride=mega.types;m.statsOverride=mega.stats;
-   if(mega.ability){m.ability=mega.ability;m.abilityData=null}
+   if(mega.ability){m.ability=mega.ability;m.abilityData=Object.values(dex.abilities||{}).find(a=>a.name===m.ability)}
    const rawSpe=Math.floor(2*mega.stats.spe+m.iv[3]+Math.floor(m.ev[3]/4))+5;
    const natSpe=[10,11,13,14].includes(m.nature)?Math.floor(rawSpe*1.1):[2,7,17,22].includes(m.nature)?Math.floor(rawSpe*.9):rawSpe;
    const st=m.boost[2];
@@ -135,7 +142,7 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
  let {mine,theirs,crit=false}=selection;
  const hp=m=>Math.ceil(100*m.hp/m.max)+'%';
  const tag=m=>[...m.boost,m.acc,m.evasion].map((n,i)=>n?['Atk','Def','Spe','SpA','SpD','Acc','Eva'][i]+(n>0?'+':'')+n:'').filter(Boolean).join(' ');
- const art=m=>{const src=dex.species?.[m.id]?.art?.[+!!m.shiny];return src?'<img alt="" src="data:image/png;base64,'+src+'">':''};
+ const art=m=>portrait(m,dex);
  const status=m=>['SLP','PSN','BRN','FRZ','PAR','TOX'].find((_,i)=>m.status&[7,8,16,32,64,128][i])||'';
  const statLine=(m,v,i)=>{
   const key=['hp','atk','def','spe','spa','spd'][i],base=(m.statsOverride||dex.species?.[m.id]?.stats)?.[key];
@@ -212,7 +219,7 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   const m=cloneMon(src);
   m.hadIntimidate=m.ability==='Intimidate';
   m.name=mega.name;m.megaPreview=true;m.typesOverride=mega.types;m.statsOverride=mega.stats;
-  if(mega.ability){m.ability=mega.ability;m.abilityData=null}
+  if(mega.ability){m.ability=mega.ability;m.abilityData=Object.values(dex.abilities||{}).find(a=>a.name===m.ability)}
   const rawSpe=Math.floor(2*mega.stats.spe+m.iv[3]+Math.floor(m.ev[3]/4))+5;
   const natSpe=[10,11,13,14].includes(m.nature)?Math.floor(rawSpe*1.1):[2,7,17,22].includes(m.nature)?Math.floor(rawSpe*.9):rawSpe;
   const st=m.boost[2];
