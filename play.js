@@ -1,9 +1,9 @@
-import {autosave,readRun,restoreRun} from './runs.js';
+import {autosave,readRun,restoreRun,clearRun} from './runs.js';
 import {backups} from './backup.js';
 import {controls} from './touch.js';
 import {createIntroController} from './intro.js';
 let v2=false,activeBuild,rule=0,dex={},loaded;
-import {media,readRom,build,prepare,modern,latest,expanded,soundtrack,hasIntros,hasItemShop,readDex} from './install.js';
+import {media,readRom,build,prepare,modern,latest,expanded,soundtrack,hasIntros,hasItemShop,hasCustomTrain,readDex} from './install.js';
 import './offline.js';
 let saver=null,starting=false,closing=false;
 const intro=createIntroController();
@@ -30,6 +30,10 @@ function decode(url){
 function cue(id,kind){
  const sheet=media('audio.json');
  if(!sheet||(!soundtrack(activeBuild)&&id>1))return;
+ if(kind==='shop'){
+  const key='enc_Pl1195',meta=sheet.roomTracks?.[key];
+  return meta?{url:media(key+'.m4a'),meta}:undefined;
+ }
  const [keys,tracks]=kind==='room'?[sheet.rooms,sheet.roomTracks]:
   kind==='encounter'?[sheet.encounters,sheet.encTracks]:[sheet.bosses,sheet.tracks];
  const key=keys?.[id],meta=tracks?.[key];
@@ -185,7 +189,8 @@ async function boot(frontier,save){
  if(loaded!==activeBuild||!dex.species){files=null;loaded=activeBuild}
  starting=true;$('update').hidden=true;$('pad').inert=true;$('team').disabled=true;$('game').classList.remove('ended');
  // Unlock on gesture. The arena cue follows the actual opponent reported by the ROM.
- if(!hasIntros(activeBuild)||save?.phase===1)theme(save?.opponent??boss,'battle');
+ if(save?.phase===2)theme(0,'shop');
+ else if(!hasIntros(activeBuild)||save?.phase===1)theme(save?.opponent??boss,'battle');
  else if(AudioEngine){if(!music){music=new AudioEngine();bus=music.createGain();bus.connect(music.destination);sound()}music.resume().catch(()=>{})}
  $('menu').hidden=true;$('game').hidden=false;$('shop').hidden=true;$('pad').hidden=false;
  $('exit').disabled=true;say('Loading Emerald…');document.body.classList.add('playing');
@@ -228,20 +233,23 @@ async function stop(failed=false){
  if(emu)await emu.exit();for(const c of contexts.splice(0))if(c.state!=='closed')await c.close();emu=null;phase=round=0;ram=-1;positionPanel();
  document.body.classList.remove('playing');$('update').hidden=false;await menu();closing=false;$('menu').hidden=false;$('game').hidden=true;$('round').textContent='';say('');
 }
-$('exit').onclick=()=>stop();
+$('exit').onclick=()=>phase===3?clearRun().then(()=>stop(true)):stop();
 const updateControls=controls(()=>({emu,box,v2,phase,saver}));
 const wide=matchMedia('(min-width: 1000px) and (min-height: 530px)');
-let dock=false,selection={},snapshot='',reading=false,lastRead=0,lastGimmick='';
+let dock=false,selection={},arenaSel={chosen:0,swap:false},snapshot='',reading=false,lastRead=0,lastGimmick='';
 function positionPanel(){
- const next=wide.matches&&phase===1&&!closing;
- if(next===dock)return;
+ const next=wide.matches&&[1,6,7].includes(phase)&&!closing;
+ if(next===dock){if(dock&&[6,7].includes(phase))renderArena(true);return}
  const dialog=document.querySelector('dialog');
  if(dialog.open)dialog.close();
  dock=next;selection={};snapshot='';lastRead=0;
  document.body.classList.toggle('docked',dock);
  (dock?$('side'):dialog).append($('match'));
  $('match').hidden=false;
- if(dock)$('match').textContent='Reading teams…';
+ if(dock){
+  if(phase===1)$('match').textContent='Reading teams…';
+  else renderArena(true);
+ }
 }
 wide.onchange=positionPanel;
 function poll(){
@@ -252,21 +260,22 @@ function poll(){
   const gState=v2?b.getUint8(2874)+':'+b.getUint8(2876)+':'+b.getUint8(2877):'';
   const gimmickChanged=gState!==lastGimmick;
   if(gimmickChanged)lastGimmick=gState;
-  if(dock&&!reading&&(gimmickChanged||Date.now()-lastRead>480)&&!$('match').querySelector('select:focus'))inspectTeam(true);
+  if(dock&&phase===1&&!reading&&(gimmickChanged||Date.now()-lastRead>480)&&!$('match').querySelector('select:focus'))inspectTeam(true);
   return;
  }
  const active=p===6||p===1||p===7;
  $('fight').hidden=p!==6;
  $('team').textContent=p===6?'Lineup':'Team';
- if(!active){intro.cancel();stopMusic();}
+ if(!active){intro.cancel();if(p===2)theme(0,'shop');else stopMusic();}
  else if(!hasIntros(activeBuild)&&round!==0&&round!==r)theme(b.getUint8(22),'battle');
  else if(hasIntros(activeBuild)&&p===6)startRoom(b.getUint8(22));
  $('game').classList.toggle('ended',!active);
- if(p!==phase)releaseKeys();
+ if(p!==phase){releaseKeys();if(p===6)arenaSel={chosen:0,swap:false}}
  phase=p;round=r;updateControls();positionPanel();say('');$('round').textContent=bosses[b.getUint8(22)]+' · Round '+r;
+ if(dock&&p===1){snapshot='';lastRead=0;$('match').textContent='Reading teams…';}
  $('shop').hidden=active;$('pad').hidden=!active||p===7;document.body.classList.toggle('playing',active);
  if(saver){if(p===3)$('exit').textContent='Menu';saver.flush()}
- if(p===6){say('Lineup to reorder · Walk up and press A or tap Battle');return}
+ if(p===6){say(dock?'Reorder lineup on the right · Walk up and press A or tap Battle':'Lineup to reorder · Walk up and press A or tap Battle');return}
  if(p===7){
   const bid=b.getUint8(22),info=media('dialogues.json')?.[bid];
   const protag=media('protags.json')?.[info?.protag];
@@ -286,7 +295,12 @@ function poll(){
   return;
  }
  if(p===2){member=offer=0;mode='swap';rewards();$('shop').scrollIntoView()}
- else if(p!==1){
+ else if(p===3&&saver&&hasCustomTrain(activeBuild)&&b.getUint8(24)>=5){
+  const foeName=bosses[b.getUint8(22)]||'Opponent',pts=b.getUint8(24);
+  $('shop').innerHTML='<h2>Defeated by '+foeName+' · Round '+r+'</h2><div class="evoBox"><p class="evoEmpty">You have <b>'+pts+' banked point'+(pts===1?'':'s')+'</b>. Spend 5 points to fully heal your team and rematch '+foeName+'.</p></div><button class="primary wide" data-shop="revive">Revive &amp; rematch '+foeName+' · 5 pts ('+(pts-5)+' left)</button><button class="wide" data-shop="endrun">End run &amp; return to menu</button>';
+  $('exit').textContent='End run';
+  $('shop').scrollIntoView();
+ }else if(p!==1){
   const foeName=bosses[b.getUint8(22)]||'Opponent';
   const msg=p===4?('Victory vs '+foeName+'!'):p===3?(saver?'Frontier run ended on Round '+r+' vs '+foeName+'.':'Defeated by '+foeName+'.'):'Team unavailable.';
   stop().then(()=>{applySeed(randSeed(),true);say(msg)});
@@ -343,7 +357,7 @@ function readSlot(i){
  return {id:word(0),itemId:word(6),name:dex.species?.[word(0)]?.name||names.species[word(0)],moves:[0,1,2,3].map(j=>word(8+2*j)),item:names.items[word(6)],ev:stats.map((_,j)=>b.getUint8(base+16+j)),iv:stats.map((_,j)=>b.getUint8(base+22+j))};
 }
 async function send(cmd,arg=0,value=0){
- if(busy||phase!==2)return false;
+ if(busy||(cmd===15?phase!==3:phase!==2))return false;
  busy=true;
  try{
   const b=box();b.setUint8(26,member);b.setUint8(27,arg);b.setUint16(28,value,true);b.setUint8(25,cmd);
@@ -351,9 +365,9 @@ async function send(cmd,arg=0,value=0){
    await new Promise(r=>setTimeout(r,25));
    if(!emu)return false;
    if(!box().getUint8(25)){
-    if(cmd===5){poll();await saver?.flush();scrollTo(0,0);return true}
+    if(cmd===5||cmd===15){poll();await saver?.flush();scrollTo(0,0);return true}
     const ok=!!box().getUint8(30);
-    say(ok?'':'That choice is unavailable.');if(ok&&cmd!==6)await saver?.flush();
+    say(ok?'':'That choice is unavailable.');if(ok&&cmd!==6&&cmd!==14)await saver?.flush();
     return ok;
    }
   }
@@ -452,9 +466,136 @@ function viableItems(m,det){
  for(const [id,nm] of Object.entries(names.items||{}))if(nm&&!byName.has(norm(nm)))byName.set(norm(nm),Number(id));
  return want.map(nm=>[byName.get(norm(nm)),nm]).filter(([id])=>id&&id!==m.itemId);
 }
+let trainDraft=null;
+function syncTrainDraft(m){
+ if(!trainDraft||trainDraft.slot!==member||trainDraft.id!==m.id||trainDraft.baseKey!==m.ev.join(',')+'|'+m.iv.join(',')){
+  trainDraft={slot:member,id:m.id,baseKey:m.ev.join(',')+'|'+m.iv.join(','),evs:[...m.ev],ivs:[...m.iv]};
+ }
+ return trainDraft;
+}
+function statVal(base,iv,ev,gi,natIdx){
+ if(base==null)return 0;
+ if(gi===0)return base===1?1:Math.floor(2*base+iv+Math.floor(ev/4))+110;
+ let v=Math.floor(2*base+iv+Math.floor(ev/4))+5;
+ if(NAT_UP[natIdx]===gi&&NAT_DN[natIdx]!==gi)v=Math.floor(v*1.1);
+ else if(NAT_DN[natIdx]===gi&&NAT_UP[natIdx]!==gi)v=Math.floor(v*.9);
+ return v;
+}
+function statBarColor(v,gi){
+ const cap=gi===0?480:400,r=v/cap;
+ return r<.32?'#f26b5e':r<.52?'#f5a642':r<.72?'#f2db4b':r<.9?'#4ad87a':'#48c7ff';
+}
+function renderTrainUI(m,mDet){
+ const d=syncTrainDraft(m),bs=dex.species?.[m.id]?.stats||{};
+ const order=[0,1,2,4,5,3]; // In-game Summary order: HP, Atk, Def, SpA, SpD, Spe
+ const labels=['HP','Atk','Def','Spe','SpA','SpD'],keys=['hp','atk','def','spe','spa','spd'];
+ const total=d.evs.reduce((a,b)=>a+b,0),rem=508-total;
+ const changed=d.evs.some((v,i)=>v!==m.ev[i])||d.ivs.some((v,i)=>v!==m.iv[i]);
+ const rows=order.map(gi=>{
+  const base=bs[keys[gi]],curV=statVal(base,m.iv[gi],m.ev[gi],gi,mDet.natIdx),newV=statVal(base,d.ivs[gi],d.evs[gi],gi,mDet.natIdx),diff=newV-curV;
+  const natMark=gi>0&&NAT_UP[mDet.natIdx]===gi&&NAT_DN[mDet.natIdx]!==gi?'<span class="natUp" title="+10% nature">▲</span>':gi>0&&NAT_DN[mDet.natIdx]===gi&&NAT_UP[mDet.natIdx]!==gi?'<span class="natDn" title="-10% nature">▼</span>':'';
+  const pct=Math.min(100,Math.round(100*newV/(gi===0?520:440)));
+  const col=statBarColor(newV,gi);
+  const delta=diff?'<span class="tDelta '+(diff>0?'up':'dn')+'">'+(diff>0?'+':'')+diff+'</span>':'';
+  return '<div class="tRow" data-gi="'+gi+'"><span class="tLbl">'+labels[gi]+natMark+'</span>'+
+   '<span class="tVal">'+newV+delta+'</span>'+
+   '<span class="sBar"><i style="width:'+pct+'%;background:'+col+'"></i></span>'+
+   '<span class="evCtrl"><span>EV</span><input type="range" data-evr="'+gi+'" min="0" max="252" step="4" value="'+d.evs[gi]+'"><input type="number" data-evn="'+gi+'" min="0" max="252" value="'+d.evs[gi]+'"><button type="button" class="tMini" data-evset="'+gi+':0">0</button><button type="button" class="tMini hi" data-evset="'+gi+':252">252</button></span>'+
+   '<span class="ivCtrl"><span>IV</span><input type="number" data-ivn="'+gi+'" min="0" max="31" value="'+d.ivs[gi]+'"><button type="button" class="tMini'+(d.ivs[gi]===31?'':' hi')+'" data-ivset="'+gi+':'+(d.ivs[gi]===31?0:31)+'">'+(d.ivs[gi]===31?'0':'31')+'</button></span></div>';
+ }).join('');
+ const hpTypes='Fighting Flying Poison Ground Rock Bug Ghost Steel Fire Water Grass Electric Psychic Ice Dragon Dark'.split(' ');
+ const hasHP=m.moves.some(id=>moveName(id)==='Hidden Power');
+ const hpType=hpTypes[Math.floor(d.ivs.reduce((s,v,j)=>s+((v&1)<<j),0)*15/63)];
+ return '<div class="trainBox"><div class="trainTop"><b>EV / IV Stat Screen</b><div class="trainBtns"><button type="button" data-tact="clearEv">Clear EVs</button><button type="button" data-tact="maxIv">Max IVs (31)</button><button type="button" data-tact="reset">Reset</button></div></div>'+
+  '<div class="evHud"><small>EVs '+total+' / 508</small><span class="evMeter"><i style="width:'+Math.min(100,Math.round(100*total/508))+'%"></i></span><small class="evRem'+(rem===0?' full':'')+'">'+(rem>0?rem+' left':'Maxed')+'</small></div>'+
+  '<div class="tRows">'+rows+'</div>'+(hasHP?'<div class="hpTag">Hidden Power type: <b>'+hpType+'</b></div>':'')+'</div>'+
+  button('setstats',changed?'Apply EV / IV changes · 1 pt':'Adjust any EV or IV above · 1 pt',false,!changed||total>508);
+}
+function bindTrainEvents(m,mDet){
+ const boxEl=$('shop').querySelector('.trainBox');if(!boxEl)return;
+ const d=syncTrainDraft(m),bs=dex.species?.[m.id]?.stats||{};
+ const keys=['hp','atk','def','spe','spa','spd'];
+ const hpTypes='Fighting Flying Poison Ground Rock Bug Ghost Steel Fire Water Grass Electric Psychic Ice Dragon Dark'.split(' ');
+ const updateDom=()=>{
+  const total=d.evs.reduce((a,b)=>a+b,0),rem=508-total;
+  const changed=d.evs.some((v,i)=>v!==m.ev[i])||d.ivs.some((v,i)=>v!==m.iv[i]);
+  const hud=boxEl.querySelector('.evHud');
+  if(hud){
+   hud.children[0].textContent='EVs '+total+' / 508';
+   hud.querySelector('.evMeter i').style.width=Math.min(100,Math.round(100*total/508))+'%';
+   const rEl=hud.querySelector('.evRem');rEl.textContent=rem>0?rem+' left':'Maxed';rEl.classList.toggle('full',rem===0);
+  }
+  for(const row of boxEl.querySelectorAll('.tRow')){
+   const gi=+row.dataset.gi,base=bs[keys[gi]];
+   const curV=statVal(base,m.iv[gi],m.ev[gi],gi,mDet.natIdx),newV=statVal(base,d.ivs[gi],d.evs[gi],gi,mDet.natIdx),diff=newV-curV;
+   row.querySelector('.tVal').innerHTML=newV+(diff?'<span class="tDelta '+(diff>0?'up':'dn')+'">'+(diff>0?'+':'')+diff+'</span>':'');
+   const bar=row.querySelector('.sBar i');
+   bar.style.width=Math.min(100,Math.round(100*newV/(gi===0?520:440)))+'%';
+   bar.style.background=statBarColor(newV,gi);
+   const rIn=row.querySelector('[data-evr]'),nIn=row.querySelector('[data-evn]'),ivIn=row.querySelector('[data-ivn]');
+   if(rIn&&+rIn.value!==d.evs[gi])rIn.value=d.evs[gi];
+   if(nIn&&document.activeElement!==nIn)nIn.value=d.evs[gi];
+   if(ivIn&&document.activeElement!==ivIn)ivIn.value=d.ivs[gi];
+   const ivBtn=row.querySelector('[data-ivset]');
+   if(ivBtn){ivBtn.textContent=d.ivs[gi]===31?'0':'31';ivBtn.dataset.ivset=gi+':'+(d.ivs[gi]===31?0:31);ivBtn.classList.toggle('hi',d.ivs[gi]!==31)}
+  }
+  const hpEl=boxEl.querySelector('.hpTag b');
+  if(hpEl)hpEl.textContent=hpTypes[Math.floor(d.ivs.reduce((s,v,j)=>s+((v&1)<<j),0)*15/63)];
+  const apply=$('shop').querySelector('[data-shop="setstats"]');
+  if(apply){apply.disabled=!changed||total>508;apply.textContent=changed?'Apply EV / IV changes · 1 pt':'Adjust any EV or IV above · 1 pt'}
+ };
+ const setEv=(gi,val)=>{
+  val=Math.max(0,Math.min(252,Math.floor(Number(val)||0)));
+  const other=d.evs.reduce((s,v,i)=>s+(i===gi?0:v),0);
+  d.evs[gi]=Math.min(val,Math.max(0,508-other));
+  updateDom();
+ };
+ const setIv=(gi,val)=>{
+  d.ivs[gi]=Math.max(0,Math.min(31,Math.floor(Number(val)||0)));
+  updateDom();
+ };
+ for(const el of boxEl.querySelectorAll('[data-evr]'))el.oninput=e=>setEv(+el.dataset.evr,e.target.value);
+ for(const el of boxEl.querySelectorAll('[data-evn]'))el.oninput=e=>setEv(+el.dataset.evn,e.target.value);
+ for(const el of boxEl.querySelectorAll('[data-ivn]'))el.oninput=e=>setIv(+el.dataset.ivn,e.target.value);
+ for(const el of boxEl.querySelectorAll('[data-evset]'))el.onclick=()=>{const [gi,v]=el.dataset.evset.split(':').map(Number);setEv(gi,v)};
+ for(const el of boxEl.querySelectorAll('[data-ivset]'))el.onclick=()=>{const [gi,v]=el.dataset.ivset.split(':').map(Number);setIv(gi,v)};
+ for(const el of boxEl.querySelectorAll('[data-tact]'))el.onclick=()=>{
+  const act=el.dataset.tact;
+  if(act==='clearEv')d.evs=[0,0,0,0,0,0];
+  else if(act==='maxIv')d.ivs=[31,31,31,31,31,31];
+  else if(act==='reset'){d.evs=[...m.ev];d.ivs=[...m.iv]}
+  updateDom();
+ };
+}
+let evoChoice=0;
+function renderEvolveUI(m,mDet,evos,points){
+ if(!evos.length)return '<div class="evoBox"><p class="evoEmpty">'+m.name+' cannot evolve further (or its evolution is already on your team).</p></div>';
+ if(!evos.includes(evoChoice))evoChoice=evos[0];
+ const tid=evoChoice,curSp=dex.species?.[m.id]||{},nxtSp=dex.species?.[tid]||{};
+ const curArt=curSp.art?.[+!!mDet.shiny],nxtArt=nxtSp.art?.[+!!mDet.shiny];
+ const nxtName=nxtSp.name||names.species[tid]||'Species '+tid;
+ const order=[0,1,2,4,5,3],labels=['HP','Atk','Def','Spe','SpA','SpD'],keys=['hp','atk','def','spe','spa','spd'];
+ const cmp=order.map(gi=>{
+  const a=statVal(curSp.stats?.[keys[gi]],m.iv[gi],m.ev[gi],gi,mDet.natIdx);
+  const b=statVal(nxtSp.stats?.[keys[gi]],m.iv[gi],m.ev[gi],gi,mDet.natIdx);
+  const diff=b-a;
+  return '<span><small>'+labels[gi]+'</small><b>'+b+'</b>'+(diff?'<em class="'+(diff>0?'up':'dn')+'">'+(diff>0?'+':'')+diff+'</em>':'')+'</span>';
+ }).join('');
+ const branches=evos.length>1?'<div class="evoBranches">'+evos.map(id=>{
+  const nm=dex.species?.[id]?.name||names.species[id]||'Species '+id;
+  return '<button type="button" data-shop="evopick:'+id+'" aria-pressed="'+(id===tid)+'">'+nm+'</button>';
+ }).join('')+'</div>':'';
+ return '<div class="evoBox">'+branches+
+  '<div class="evoPair"><div class="evoMon">'+(curArt?'<img alt="" src="data:image/png;base64,'+curArt+'">':'')+'<b>'+m.name+'</b><small>'+(curSp.types||[]).join(' / ')+'</small></div>'+
+  '<span class="evoArrow">→</span>'+
+  '<div class="evoMon">'+(nxtArt?'<img alt="" src="data:image/png;base64,'+nxtArt+'">':'')+'<b>'+nxtName+'</b><small>'+(nxtSp.types||[]).join(' / ')+'</small></div></div>'+
+  '<div class="evoStats">'+cmp+'</div></div>'+
+  button('evolve',points>=2?'Evolve '+m.name+' → '+nxtName+' · 2 pts':'Need 2 points to evolve (bank unused points)',false,points<2);
+}
 async function rewards(){
- const b=box(),points=b.getUint8(24),canItem=typeof hasItemShop==='function'&&hasItemShop(activeBuild);
+ const b=box(),points=b.getUint8(24),canItem=typeof hasItemShop==='function'&&hasItemShop(activeBuild),canTrain=typeof hasCustomTrain==='function'&&hasCustomTrain(activeBuild);
  if(mode==='item'&&!canItem)mode='swap';
+ if(mode==='evolve'&&!canTrain)mode='swap';
  const grid=(start,key,chosen)=>'<div class="grid">'+stats.map((_,i)=>{const m=readSlot(i+start),d=readDetails(start+i);const art=dex.species?.[m.id]?.art?.[+!!d.shiny];return button(key+i,shinyMark(d.shiny)+(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+(m.name||'Taken'),i===chosen,!m.name)}).join('')+'</div>';
  const m=readSlot(member),mDet=readDetails(member);
  let controls='';
@@ -464,8 +605,12 @@ async function rewards(){
   controls='<div class="row"><h3>Recruit</h3>'+button('roll','Reroll · 1 pt')+'</div>'+grid(6,'o',offer)+
    (offMon.name?monCard(offMon,offDet,canItem)+button('swap','Replace '+m.name+' with '+offMon.name+' · 1 pt'):'');
  }else if(points&&mode==='train'){
-  const choices=stats.flatMap((s,i)=>stats.flatMap((t,j)=>i!==j&&m.ev[j]>=252-m.ev[i]&&(m.ev[i]<252||m.iv[i]<31&&j===(i?0:1))?[[i+','+j,s+(m.ev[i]<252?' · take '+(252-m.ev[i])+' EVs from '+t:' · perfect IV')]]:[]));
-  controls=select('train',choices)+button('train','Max stat · 1 pt',false,!choices.length);
+  if(canTrain){
+   controls=renderTrainUI(m,mDet);
+  }else{
+   const choices=stats.flatMap((s,i)=>stats.flatMap((t,j)=>i!==j&&m.ev[j]>=252-m.ev[i]&&(m.ev[i]<252||m.iv[i]<31&&j===(i?0:1))?[[i+','+j,s+(m.ev[i]<252?' · take '+(252-m.ev[i])+' EVs from '+t:' · perfect IV')]]:[]));
+   controls=select('train',choices)+button('train','Max stat · 1 pt',false,!choices.length);
+  }
  }else if(points&&mode==='move'){
   if(!await send(6))return;
   const moves=[];
@@ -476,22 +621,49 @@ async function rewards(){
   const items=viableItems(m,mDet);
   const firstDesc=items[0]?(dex.items?.[items[0][0]]?.text||''):'';
   controls=select('itemPick',items)+'<small id="itemDesc" class="itemDesc">'+firstDesc+'</small>'+button('equip','Equip item · 1 pt',false,!items.length);
+ }else if(points&&mode==='evolve'){
+  if(!await send(14))return;
+  const evos=[];
+  for(let j=0;j<32;j++){const id=box().getUint16(536+j*2,true);if(!id)break;evos.push(id)}
+  controls=renderEvolveUI(m,mDet,evos,points);
  }
- const tabList=canItem?['Swap','Train','Move','Item']:['Swap','Train','Move'];
- $('shop').innerHTML='<h2>Victory · '+points+' point'+(points===1?'':'s')+'</h2>'+grid(0,'m',member)+monCard(m,mDet,true)+(points?'<div class="tabs">'+tabList.map(label=>button('tab'+label.toLowerCase(),label,mode===label.toLowerCase())).join('')+'</div>'+controls:'')+'<button class="primary wide" data-shop="next">Heal & face '+bosses[expanded(activeBuild)?(b.getUint8(22)+1)%bosses.length:1-b.getUint8(22)]+'</button>';
+ const tabList=canTrain?['Swap','Train','Move','Item','Evolve']:canItem?['Swap','Train','Move','Item']:['Swap','Train','Move'];
+ const tabLabel=l=>l==='Evolve'&&isNFE(m.name)?'Evolve ★':l;
+ const nextBoss=bosses[expanded(activeBuild)?(b.getUint8(22)+1)%bosses.length:1-b.getUint8(22)];
+ const nextLbl='Heal & face '+nextBoss+(canTrain&&points?' (bank '+points+' pt'+(points===1?'':'s')+')':'');
+ $('shop').innerHTML='<h2>Victory · '+points+' point'+(points===1?'':'s')+'</h2>'+grid(0,'m',member)+monCard(m,mDet,true)+(points?'<div class="tabs">'+tabList.map(label=>button('tab'+label.toLowerCase(),tabLabel(label),mode===label.toLowerCase())).join('')+'</div>'+controls:'')+'<button class="primary wide" data-shop="next">'+nextLbl+'</button>';
+ if(points&&mode==='train'&&canTrain)bindTrainEvents(m,mDet);
  const ip=$('itemPick');
  if(ip)ip.onchange=()=>{const d=$('itemDesc');if(d)d.textContent=dex.items?.[+ip.value]?.text||''};
 }
 $('shop').onclick=async e=>{
  const btn=e.target.closest?.('[data-shop]');if(!btn)return;
- const a=btn.dataset.shop;if(!a||busy||phase!==2)return;
- if(/^m\d$/.test(a))member=+a[1];
+ const a=btn.dataset.shop;if(!a||busy)return;
+ if(phase===3){
+  if(a==='revive'){await send(15);return}
+  if(a==='endrun'){
+   const foeName=bosses[box().getUint8(22)]||'Opponent',r=box().getUint16(20,true);
+   await clearRun();
+   stop(true).then(()=>{applySeed(randSeed(),true);say('Frontier run ended on Round '+r+' vs '+foeName+'.')});
+  }
+  return;
+ }
+ if(phase!==2)return;
+ const canTrain=typeof hasCustomTrain==='function'&&hasCustomTrain(activeBuild);
+ if(/^m\d$/.test(a)){member=+a[1];trainDraft=null;evoChoice=0}
  else if(/^o\d$/.test(a))offer=+a[1];
  else if(a.startsWith('tab'))mode=a.slice(3);
- else if(a==='next'){if(!box().getUint8(24)||confirm('Leave unused points behind?'))await send(5);return}
- else if(a==='swap')await send(1,offer);
+ else if(a.startsWith('evopick:')){evoChoice=+a.slice(8)}
+ else if(a==='next'){if(canTrain||!box().getUint8(24)||confirm('Leave unused points behind?'))await send(5);return}
+ else if(a==='swap'){await send(1,offer);trainDraft=null;evoChoice=0}
  else if(a==='roll')await send(2);
  else if(a==='train')await send(3,...$('train').value.split(',').map(Number));
+ else if(a==='setstats'&&trainDraft){
+  const bv=box();
+  for(let j=0;j<6;j++){bv.setUint16(536+2*j,trainDraft.evs[j],true);bv.setUint16(536+2*(6+j),trainDraft.ivs[j],true)}
+  if(await send(12))trainDraft=null;
+ }
+ else if(a==='evolve'&&evoChoice){if(await send(13,0,evoChoice)){trainDraft=null;evoChoice=0}}
  else if(a==='teach')await send(4,+$('old').value,+$('new').value);
  else if(a==='equip')await send(11,0,+$('itemPick').value);
  rewards();
@@ -503,43 +675,28 @@ if(window.AudioContext)window.AudioContext=class extends window.AudioContext{
 };
 
 
-import {teamPanel} from './panel.js';
+import {teamPanel,arenaPanel} from './panel.js';
 $('fight').onclick=()=>{
  if(phase===6&&!busy&&!closing&&box().getUint8(23)===6){box().setUint8(25,8);saver?.changed()}
 };
-function lineup(){
- const dialog=document.querySelector('dialog'),panel=$('formation');
- let chosen=0,swap=false;
- function draw(){
-  const group=stats.map((_,i)=>readSlot(i)),m=group[chosen];
-  panel.innerHTML='<b>'+(swap?'Select a teammate to swap with':'Lead · '+group[0].name)+'</b><div class="grid">'+group.map((x,i)=>{
-   const sh=!!box().getUint8(2584+24*i+9),art=dex.species[x.id]?.art?.[+sh];
-   return '<button data-slot="'+i+'" aria-pressed="'+(i===chosen)+'">'+shinyMark(sh)+(art?'<img alt="" src="data:image/png;base64,'+art+'">':'')+x.name+'<small>'+(dex.species[x.id]?.types||[]).join('/')+'</small></button>';
-  }).join('')+'</div><div class="tabs"><button id="lead" '+(!chosen?'disabled':'')+'>Make lead</button><button id="swap">'+(swap?'Cancel':'Swap position')+'</button></div><b>'+shinyInline(!!box().getUint8(2584+24*chosen+9))+m.name+'</b><small>'+[names.abilities[box().getUint16(2584+24*chosen,true)],m.item].filter(Boolean).join(' · ')+'</small>'+'<div class="moveCards">'+m.moves.map(id=>{
-   const v=dex.moves[id]||{};
-   return '<details><summary>'+moveName(id)+'<small>'+[v.type,v.category,v.power?v.power+' power':'',v.acc===true?'Always hits':v.acc?v.acc+'% hit':''].filter(Boolean).join(' · ')+'</small></summary><small>'+(v.text||'No additional effect.')+'</small></details>'
-  }).join('')+'</div>';
-  for(const btn of panel.querySelectorAll('[data-slot]'))btn.onclick=()=>{const target=+btn.dataset.slot;if(swap)return exchange(target);chosen=target;draw()};
-  $('lead').onclick=()=>exchange(0);
-  $('swap').onclick=()=>{swap=!swap;draw()};
- }
- async function exchange(target){
-  if(busy||phase!==6)return;
-  busy=true;panel.inert=true;
-  try{
-   const b=box();b.setUint8(26,chosen);b.setUint8(27,target);b.setUint8(25,9);
-   for(let n=0;n<80&&box().getUint8(25);n++)await new Promise(r=>setTimeout(r,20));
-   if(!box().getUint8(25)){chosen=target;swap=false;draw();await saver?.flush()}
-  }finally{busy=false;panel.inert=false}
- }
- $('match').hidden=true;panel.hidden=false;draw();dialog.showModal();dialog.scrollTop=0;
- dialog.onclose=()=>{panel.hidden=true;$('match').hidden=false};
- dialog.onclick=e=>{if(e.target===dialog||e.target.id==='close')dialog.close()};
+async function swapSlot(from,to){
+ if(busy||phase!==6||from===to)return;
+ busy=true;$('match').inert=true;
+ try{
+  const b=box();b.setUint8(26,from);b.setUint8(27,to);b.setUint8(25,9);
+  for(let n=0;n<80&&box().getUint8(25);n++)await new Promise(r=>setTimeout(r,20));
+  if(!box().getUint8(25)){arenaSel={chosen:to,swap:false};renderArena(dock);await saver?.flush()}
+ }finally{busy=false;$('match').inert=false}
 }
+function renderArena(isDock){
+ if(!emu||![6,7].includes(phase)||closing)return;
+ arenaPanel({dock:isDock,state:arenaSel,box,readSlot,names,moveName,dex,rule,v2,canReorder:phase===6,onSwap:swapSlot});
+}
+function lineup(){renderArena(false)}
 $('team').onclick=()=>inspectTeam(false);
 async function inspectTeam(auto){
  if(auto!==dock||reading)return;
- if(phase===6&&!starting&&!closing)return lineup();
+ if(phase===6&&!starting&&!closing)return renderArena(auto);
  if(!emu||phase!==1||box().getUint8(25)||closing||starting)return;
  reading=true;lastRead=Date.now();
  try{

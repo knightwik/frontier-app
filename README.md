@@ -1,10 +1,19 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v9.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v10.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
 
 Frontier keeps one automatic checkpoint per installation. Save & exit before closing for the latest state. Start a single battle or daily battle without replacing the checkpoint. A confirmed new Frontier overwrites it. Losing ends the run. App updates preserve the database, but clearing site data, removing the app or device storage eviction can erase it. The import ZIP does not contain your run.
+
+## Version 10
+
+Keep your existing icon. Use Check update → Apply update → Import v10 and pick `Frontier-Game-v10.zip` once. Older checkpoints (v1–v9) stay intact and load their original ROMs offline.
+
+- **In-Game Art-Style EV/IV Train Screen (1 pt):** Visual stat screen with nature `▲`/`▼` indicators, live Lv. 100 stat bars and deltas, EV sliders/inputs (`0–252`, `508` total), IV editors (`0–31` with quick `0`/`31` toggle and live Hidden Power type), and quick Clear/Max/Reset controls — spend 1 point to apply all custom EV/IV edits at once.
+- **1-Stage Evolution (2 pts), Banked Points & 5-Point Revive:** New **Evolve** tab lets any NFE Pokémon evolve by 1 stage for 2 points (including branching evolution picker & live stat-boost preview). Unspent Rewards Shop points automatically bank across rounds, and if you lose a Frontier battle with 5+ banked points, you can spend 5 points to fully heal your party and rematch the same boss.
+- **Pre-Battle Arena Lineup, Platinum Shop Music & Parental Bond Fix:** Arena team panel matches the in-battle UI (without damage calculations, with Make lead & Swap position, docked on desktop and modal on mobile), plays Pokémon Platinum's Battle Factory music (`SEQ_PL_BF_FACTORY`) while in the Rewards Shop, and fixes Mega Kangaskhan's Parental Bond breaking Focus Sash/Sturdy in the KO calculator.
+- Internal checkpoint version 12 uses `pack-v12`. Keep `v11.js` (`pack-v11`) intact for v9 saves.
 
 ## Version 9
 
@@ -12,7 +21,7 @@ Keep your existing icon. Use Check update → Apply update → Import v9 and pic
 
 - **All 20 Kalos Battle Sprites & Arena Chibis Redone:** Rebuilt every Kalos trainer (Diantha, Wikstrom, Malva, Drasna, Siebold, Viola, Grant, Korrina, Ramos, Clemont, Valerie, Olympia, Wulfric, Lysandre, Serena, Calem, Nita, Evelyn, Dana, Morgan) in chunky Nintendo DS Gen 4/5 pixel art for both 80×80 battle portraits and 32×32 DS-style arena chibis.
 - **Drayden & Serena Sprite Fixes:** Fixed Drayden's Black 2 overworld sprite (slot 162 instead of Team Plasma Grunt), upgraded Serena's overworld sprite (white collared shirt, red pleated skirt, honey-blonde hair, red fedora), and fixed Serena's battle backsprite eye color.
-- **Daily Red Golden Shiny Indicator:** Restored Daily Red's golden 3-sparkle pixel badge on shiny Pokémon across the battle roster bar, Dealt/Taken headers, Lineup, and Rewards Shop.
+- **Daily Red Golden Shiny Indicator & Pre-Battle Lineup:** Restored Daily Red's golden 3-sparkle pixel badge on shiny Pokémon everywhere, upgraded the pre-battle arena lineup panel to match the in-battle UI (with Make lead & Swap position, docked on desktop and modal on mobile), and added Pokémon Platinum's Battle Factory music (`SEQ_PL_BF_FACTORY`) while in the Rewards Shop.
 - Internal checkpoint version 11 uses `pack-v11`. Keep `v10.js` (`pack-v10`) intact for v8 saves.
 
 ## Version 8

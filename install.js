@@ -1,3 +1,4 @@
+import v11 from './v11.js';
 import v10 from './v10.js';
 import v9 from './v9.js';
 import v8 from './v8.js';
@@ -17,7 +18,7 @@ const $=id=>document.getElementById(id);
 const files={};
 export const media=name=>files[name];
 export let build=pack.hash;
-const versions=[pack,v10,v9,v8,v7,v6,v5,v4,v3,v2,legacy];
+const versions=[pack,v11,v10,v9,v8,v7,v6,v5,v4,v3,v2,legacy];
 // Prior checkpoint-7 portrait/text revisions share the v7 ROM.
 const revisions=[preview,banner,textPack];
 const archives=[...versions,...revisions];
@@ -26,7 +27,8 @@ export const versionOf=id=>versions.length-versions.findIndex(v=>v.hash===canoni
 export const buildOf=n=>versions[versions.length-n].hash;
 const key=v=>v===legacy?'pack':'pack-v'+versionOf(v.hash);
 export const modern=id=>latest(id)||id===v2.hash;
-export const hasItemShop=id=>canonical(id)===pack.hash||canonical(id)===v10.hash;
+export const hasCustomTrain=id=>canonical(id)===pack.hash;
+export const hasItemShop=id=>hasCustomTrain(id)||canonical(id)===v11.hash||canonical(id)===v10.hash;
 export const hasIntros=id=>hasItemShop(id)||canonical(id)===v9.hash||canonical(id)===v8.hash||canonical(id)===v7.hash;
 export const soundtrack=id=>hasIntros(id)||id===v6.hash||id===v5.hash;
 export const expanded=id=>soundtrack(id)||id===v4.hash;
@@ -56,7 +58,7 @@ export async function prepare(ready){
   const version=revisions.includes(archiveInfo)?v7:archiveInfo;
   if(raw.byteLength!==archiveInfo.length)throw Error('Choose the unmodified Frontier-Game.zip.');
   const digest=await crypto.subtle.digest('SHA-256',raw);
-  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==archiveInfo.hash)throw Error('Wrong version. Choose Frontier-Game-v9.zip.');
+  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==archiveInfo.hash)throw Error('Wrong version. Choose Frontier-Game-v10.zip.');
   if(save)await record(key(version),raw);
   if(files['names.json']&&versions.indexOf(version)>versions.findIndex(v=>v.hash===build)){ $('importBox').hidden=true;$('menu').hidden=false;await ready();return }
   build=version.hash;

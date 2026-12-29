@@ -1,9 +1,94 @@
 import {estimate,megaInfo} from './vendor/estimate.js';
+const TYPES='- Normal Fighting Flying Poison Ground Rock Bug Ghost Steel Unknown Fire Water Grass Electric Psychic Ice Dragon Dark Fairy Stellar'.split(' ');
+const TYPE_COLORS={Normal:'168,167,122',Fire:'238,129,48',Water:'99,144,240',Electric:'247,208,44',Grass:'122,199,76',Ice:'150,217,214',Fighting:'194,46,40',Poison:'163,62,161',Ground:'226,191,101',Flying:'169,143,243',Psychic:'249,85,135',Bug:'166,185,26',Rock:'182,161,54',Ghost:'129,98,172',Dragon:'124,82,252',Dark:'146,116,96',Steel:'183,183,206',Fairy:'214,133,173',Stellar:'112,214,232'};
+const NATURES='Hardy Lonely Brave Adamant Naughty Bold Docile Relaxed Impish Lax Timid Hasty Serious Jolly Naive Modest Mild Quiet Bashful Rash Calm Gentle Sassy Careful Quirky'.split(' ');
+const NAT_UP=[-1,1,1,1,1,2,-1,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5];
+const NAT_DN=[-1,2,3,4,5,1,-1,3,4,5,1,2,-1,4,5,1,2,3,-1,5,1,2,3,4,-1];
+const SHINY_SVG='<svg viewBox="0 0 22 22" fill="none" shape-rendering="crispEdges"><path fill="#f5cf59" d="M7 4h2v4h4v2H9v4H7v-4H3V8h4z"/><path fill="#fff3bb" d="M7 7h2v1h1v2H9v1H7v-1H6V8h1zM17 1h2v3h3v2h-3v3h-2V6h-3V4h3zM18 14h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/></svg>';
+const shinyCorner=m=>m.shiny?'<span class="shiny-mark" title="Shiny" aria-hidden="true">'+SHINY_SVG+'</span>':'';
+const shinyTag=m=>m.shiny?'<span class="shiny-inline" title="Shiny" aria-label="Shiny">'+SHINY_SVG+'</span>':'';
+const hpBar=(m,compact=false)=>{
+ const raw=m.max?Math.max(0,Math.min(100,100*m.hp/m.max)):0;
+ const pct=m.max?Math.ceil(raw):0;
+ const zone=raw>50?'hi':raw>20?'mid':'lo';
+ const label=compact?pct+'%':pct+'% · '+m.hp+'/'+m.max;
+ return '<span class="hpbar'+(compact?' mini':'')+' '+zone+'"><i style="width:'+raw.toFixed(1)+'%"></i><span>'+label+'</span></span>';
+};
+export function arenaPanel({dock,state,box,readSlot,names,moveName,dex,rule,v2,canReorder=true,onSwap}){
+ const dialog=document.querySelector('dialog'),panel=document.getElementById('match'),b=box();
+ const art=m=>{const src=dex.species?.[m.id]?.art?.[+!!m.shiny];return src?'<img alt="" src="data:image/png;base64,'+src+'">':''};
+ const calcStat=(base,iv,ev,i,nat)=>{
+  if(base==null)return null;
+  if(i===0)return base===1?1:Math.floor(2*base+iv+Math.floor(ev/4))+110;
+  let v=Math.floor(2*base+iv+Math.floor(ev/4))+5;
+  if(NAT_UP[nat]===i&&NAT_DN[nat]!==i)v=Math.floor(v*1.1);
+  else if(NAT_DN[nat]===i&&NAT_UP[nat]!==i)v=Math.floor(v*.9);
+  return v;
+ };
+ const team=Array.from({length:6},(_,i)=>{
+  const m=readSlot(i),a=2584+i*24,j=32+i*28;
+  const abilityId=b.getUint16(a,true),abilityData=dex.abilities?.[abilityId],itemData=dex.items?.[m.itemId];
+  const nature=b.getUint8(a+8),shiny=!!b.getUint8(a+9);
+  const bs=dex.species?.[m.id]?.stats;
+  const item=itemData?.name||m.item;
+  const baseSpe=calcStat(bs?.spe,m.iv[3],m.ev[3],3,nature);
+  const speed=baseSpe!=null?Math.floor(baseSpe*(item==='Choice Scarf'?1.5:1)):null;
+  const tera=v2?TYPES[b.getUint8(2892+5*i+1)]:'';
+  return {...m,hp:b.getUint16(j+2,true),max:b.getUint16(j+4,true),abilityData,itemData,item,ability:abilityData?.name||names.abilities[abilityId]||'',nature,shiny,speed,tera};
+ });
+ if(!team[0].max)return;
+ state.chosen=Math.max(0,Math.min(5,state.chosen||0));
+ state.swap=Boolean(state.swap&&canReorder);
+ const statLine=(m,v,i)=>{
+  const key=['hp','atk','def','spe','spa','spd'][i],base=dex.species?.[m.id]?.stats?.[key];
+  const val=calcStat(base,m.iv[i],v,i,m.nature);
+  return ['HP','Atk','Def','Spe','SpA','SpD'][i]+' '+(val!=null?val+' · ':'')+(base??'–')+' / '+v+' / '+m.iv[i];
+ };
+ function moveCard(m,id){
+  const meta=dex.moves?.[id]||{};
+  let name=moveName(id),display=name,moveType=meta.type;
+  if(name==='Hidden Power'){
+   const type=TYPES.slice(2).filter(t=>t!=='Unknown')[Math.floor(m.iv.reduce((s,v,j)=>s+((v&1)<<j),0)*15/63)];
+   moveType=type;
+   display='Hidden Power ('+type+')';
+  }
+  const statusMove=meta.category==='Status';
+  const tc=TYPE_COLORS[moveType]||'140,132,168';
+  const acc=meta.acc===true?'100% hit':meta.acc?meta.acc+'% hit':'—';
+  const mainVal=statusMove?'Status':meta.power?meta.power+' BP':'Variable';
+  const catLabel=[meta.category||'',meta.priority?(meta.priority>0?'+'+meta.priority:meta.priority)+' prio':''].filter(Boolean).join(' · ');
+  const detail=[moveType,meta.category,meta.power?'Power '+meta.power:statusMove?'':'Variable power',meta.acc===true?'Always hits':meta.acc?meta.acc+'% accuracy':'',meta.priority?'Priority '+meta.priority:''].filter(Boolean).join(' · ');
+  return '<details class="attack" style="--tc:'+tc+'"><summary><span class="attackName">'+display+'</span><span class="hit">'+acc+'</span><strong class="avg">'+mainVal+'</strong><span class="ko">'+catLabel+'</span><span class="range">'+(moveType||'')+'</span></summary><small>'+detail+'</small><p>'+(meta.text||'No additional effect.')+'</p></details>';
+ }
+ function draw(){
+  const opened=[...panel.querySelectorAll('details')].map(d=>d.open);
+  const m=team[state.chosen];
+  const headInfo='<div><div class="monHead"><b>'+shinyTag(m)+m.name+'</b>'+hpBar(m)+'</div><small>'+[dex.species?.[m.id]?.types?.join('/'),m.speed!=null?'Speed '+m.speed:'',m.item==='Choice Scarf'?'Scarf':'',rule===3&&m.tera?'Tera '+m.tera:''].filter(Boolean).join(' · ')+'</small><details><summary>'+m.ability+' · '+(m.item||'No item')+'</summary><p>'+(m.abilityData?.text||'')+'</p><p>'+(m.itemData?.text||'')+'</p><small>Lv. 100 · '+(NATURES[m.nature]||'Hardy')+'<br>Stat · Base / EV / IV</small>'+m.ev.map((v,i)=>statLine(m,v,i)).join('<br>')+'</details></div>';
+  panel.innerHTML='<div class="grid roster">'+team.map((x,i)=>'<button class="'+(i===0?'lead':'')+'" data-slot="'+i+'" aria-pressed="'+(i===state.chosen)+'">'+shinyCorner(x)+art(x)+x.name+hpBar(x,true)+'<small class="rstat">'+(i===0?'<span class="strike sure">Lead</span>':(x.speed!=null?'Spe '+x.speed:''))+'</small></button>').join('')+'</div>'+
+   '<div class="target arenaAct"><button id="leadBtn" '+(state.chosen===0||!canReorder?'disabled':'')+'>Make lead</button><button id="swapBtn" aria-pressed="'+state.swap+'" '+(!canReorder?'disabled':'')+'>'+(state.swap?'Cancel swap':'Swap position')+'</button></div>'+
+   (state.swap?'<small class="field swapHint">Select a teammate above to swap with '+m.name+'</small>':'<small class="field">Pre-battle lineup · Lead: '+team[0].name+'</small>')+
+   '<div class="prebattle"><div class="column"><h3>'+(state.chosen===0?'Lead':'Slot '+(state.chosen+1))+'</h3>'+headInfo+m.moves.filter(Boolean).map(id=>moveCard(m,id)).join('')+'</div></div>';
+  for(const el of panel.querySelectorAll('[data-slot]'))el.onclick=()=>{
+   const target=+el.dataset.slot;
+   if(state.swap&&canReorder){if(target!==state.chosen)onSwap(state.chosen,target);else{state.swap=false;draw()}return}
+   state.chosen=target;draw();
+  };
+  panel.querySelector('#leadBtn').onclick=()=>{if(canReorder&&state.chosen)onSwap(state.chosen,0)};
+  panel.querySelector('#swapBtn').onclick=()=>{if(!canReorder)return;state.swap=!state.swap;draw()};
+  panel.querySelectorAll('details').forEach((el,i)=>el.open=!!opened[i]);
+ }
+ draw();if(dock)return;
+ $('formation').hidden=true;panel.hidden=false;
+ if(!dialog.open){dialog.showModal();dialog.scrollTop=0}
+ dialog.onclose=()=>{state.swap=false};
+ dialog.onclick=e=>{if(e.target===dialog||e.target.id==='close')dialog.close()};
+}
+const $=id=>document.getElementById(id);
 export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,dex,v2,rule,v3,v4}){
  const dialog=document.querySelector('dialog'),panel=document.getElementById('match');
  const b=box();
- const types='- Normal Fighting Flying Poison Ground Rock Bug Ghost Steel Unknown Fire Water Grass Electric Psychic Ice Dragon Dark Fairy Stellar'.split(' ');
- const typeColors={Normal:'168,167,122',Fire:'238,129,48',Water:'99,144,240',Electric:'247,208,44',Grass:'122,199,76',Ice:'150,217,214',Fighting:'194,46,40',Poison:'163,62,161',Ground:'226,191,101',Flying:'169,143,243',Psychic:'249,85,135',Bug:'166,185,26',Rock:'182,161,54',Ghost:'129,98,172',Dragon:'124,82,252',Dark:'146,116,96',Steel:'183,183,206',Fairy:'214,133,173',Stellar:'112,214,232'};
+ const types=TYPES;
+ const typeColors=TYPE_COLORS;
  const koFmt=x=>x>0&&x<.005?'<1%':x<1&&x>.995?'>99%':Math.round(100*x)+'%';
  const weatherBits=v2?b.getUint16(2880,true):0;
  const weather=['','Rain','Heavy Rain','Rain','Sun','Harsh Sunshine','Sand','Hail','Snow','','Strong Winds'].find((n,i)=>weatherBits&(1<<i))||undefined;
@@ -49,13 +134,6 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
  if(selection.active!==current||selection.enemy!==enemy)Object.assign(selection,{active:current,enemy,mine:current,theirs:enemy});
  let {mine,theirs,crit=false}=selection;
  const hp=m=>Math.ceil(100*m.hp/m.max)+'%';
- const hpBar=(m,compact=false)=>{
-  const raw=m.max?Math.max(0,Math.min(100,100*m.hp/m.max)):0;
-  const pct=m.max?Math.ceil(raw):0;
-  const zone=raw>50?'hi':raw>20?'mid':'lo';
-  const label=compact?pct+'%':pct+'% · '+m.hp+'/'+m.max;
-  return '<span class="hpbar'+(compact?' mini':'')+' '+zone+'"><i style="width:'+raw.toFixed(1)+'%"></i><span>'+label+'</span></span>';
- };
  const tag=m=>[...m.boost,m.acc,m.evasion].map((n,i)=>n?['Atk','Def','Spe','SpA','SpD','Acc','Eva'][i]+(n>0?'+':'')+n:'').filter(Boolean).join(' ');
  const art=m=>{const src=dex.species?.[m.id]?.art?.[+!!m.shiny];return src?'<img alt="" src="data:image/png;base64,'+src+'">':''};
  const status=m=>['SLP','PSN','BRN','FRZ','PAR','TOX'].find((_,i)=>m.status&[7,8,16,32,64,128][i])||'';
@@ -63,10 +141,7 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   const key=['hp','atk','def','spe','spa','spd'][i],base=(m.statsOverride||dex.species?.[m.id]?.stats)?.[key];
   return ['HP','Atk','Def','Spe','SpA','SpD'][i]+' '+(base??'–')+' / '+v+' / '+m.iv[i];
  };
- const shinySvg='<svg viewBox="0 0 22 22" fill="none" shape-rendering="crispEdges"><path fill="#f5cf59" d="M7 4h2v4h4v2H9v4H7v-4H3V8h4z"/><path fill="#fff3bb" d="M7 7h2v1h1v2H9v1H7v-1H6V8h1zM17 1h2v3h3v2h-3v3h-2V6h-3V4h3zM18 14h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/></svg>';
- const shinyCorner=m=>m.shiny?'<span class="shiny-mark" title="Shiny" aria-hidden="true">'+shinySvg+'</span>':'';
- const shinyTag=m=>m.shiny?'<span class="shiny-inline" title="Shiny" aria-label="Shiny">'+shinySvg+'</span>':'';
- const nature='Hardy Lonely Brave Adamant Naughty Bold Docile Relaxed Impish Lax Timid Hasty Serious Jolly Naive Modest Mild Quiet Bashful Rash Calm Gentle Sassy Careful Quirky'.split(' ');
+ const nature=NATURES;
  const info=(m,note='')=>'<div><div class="monHead"><b>'+shinyTag(m)+m.name+'</b>'+hpBar(m)+'</div><small>'+[(m.typesOverride||dex.species?.[m.id]?.types)?.join('/'),status(m),tag(m),m.megaPreview?'Mega preview':'',note?'<span class="megaNote">'+note+'</span>':'',m.intimidated?'Intimidate':'',m.seeded?'Leech Seed':'',m.active&&m.flags&2?'Confused':'',m.entry?'Entry −'+(100*m.entry/m.max).toFixed(1)+'%':'',m.sub?"Substitute":"",rule===3?'Tera '+m.tera:'',m.gimmick===4?'Dynamax':m.gimmick===5?'Terastallized':'',m.screen&1?'Reflect':'',m.screen&2?'Light Screen':'',m.screen&32?'Veil':'',m.screen&16?'Tailwind':''].filter(Boolean).join(' · ')+'</small><details><summary>'+m.ability+' · '+(m.item||'No item')+'</summary><p>'+(m.abilityData?.text||'')+'</p><p>'+(m.itemData?.text||'')+'</p><small>Lv. 100 · '+nature[m.nature]+'<br>Base / EV / IV</small>'+m.ev.map((v,i)=>statLine(m,v,i)).join('<br>')+'</details></div>';
  const cloneMon=m=>({...m,boost:[...m.boost]});
  const intimImmune=new Set(['Clear Body','White Smoke','Full Metal Body','Hyper Cutter','Inner Focus','Oblivious','Own Tempo','Scrappy']);
