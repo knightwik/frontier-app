@@ -3,7 +3,7 @@ import {backups} from './backup.js';
 import {controls} from './touch.js';
 import {createIntroController} from './intro.js';
 let v2=false,activeBuild,rule=0,dex={},loaded;
-import {media,readRom,build,prepare,modern,latest,expanded,soundtrack,hasIntros,hasItemShop,hasCustomTrain,hasNatureShop,hasTieredSwap,hasArenaScout,readDex} from './install.js';
+import {media,readRom,build,prepare,modern,latest,expanded,soundtrack,hasIntros,hasItemShop,hasCustomTrain,hasNatureShop,hasTieredSwap,hasArenaScout,hasHall,readDex} from './install.js';
 import './offline.js';
 let saver=null,starting=false,closing=false;
 const intro=createIntroController();
@@ -90,7 +90,7 @@ function shopTrackKey(){
 }
 function trackLabel(key,id,kind){
  if(key&&TRACK_TITLES[key])return TRACK_TITLES[key];
- if(kind==='shop')return 'Rewards Shop';
+ if(kind==='shop')return hasHall(activeBuild)?'Common room':'Rewards Shop';
  const nm=bosses[id]||'Frontier';
  return kind==='room'?nm+' · Arena':kind==='encounter'?nm+' · Encounter':'VS '+nm;
 }
@@ -270,14 +270,14 @@ async function menu(){
  if($('rule').selectedOptions[0]?.disabled)$('rule').value=0;
  $('practice').onclick=()=>{$('seed').value=randSeed();choose(Math.floor(Math.random()*bosses.length));boot(false)};
  $('resume').hidden=$('backup').hidden=!save;
- $('resume').textContent=save?'Resume · '+bosses[save.opponent]+' · Round '+save.round+(save.phase===2?' · Rewards':save.phase===6?' · Arena':save.phase===7?' · Intro':''):'';
+ $('resume').textContent=save?'Resume · '+bosses[save.opponent]+' · Round '+save.round+(save.phase===2?(hasHall(save.build)?' · Common room':' · Rewards'):save.phase===6?' · Arena':save.phase===7?' · Intro':''):'';
  $('go').textContent=save?'New Frontier':'Start Frontier';
  $('resume').onclick=()=>{choose(save.boss);$('seed').value=save.seed;boot(true,save)};
  $('go').onclick=()=>{if(!save||confirm('Replace your saved Frontier run?'))boot(true)};
 }
 async function boot(frontier,save){
  if(starting||emu)return;
- if(save&&(!bosses[save.boss]||!bosses[save.opponent]))return say('Import Frontier-Game-v6.zip to resume this run.');
+ if(save&&(!bosses[save.boss]||!bosses[save.opponent]))return say('Import the original game ZIP for this run.');
  seed=Number($('seed').value);
  if(!Number.isInteger(seed)||seed<=0||seed>4294967295)return say('Enter a seed between 1 and 4294967295.');
  activeBuild=save?.build||build;v2=modern(activeBuild);
@@ -326,11 +326,54 @@ async function stop(failed=false){
  $('shop').inert=false;
  clearTimeout(shopFadeTimer);shopFadeTimer=null;$('game').classList.remove('fadingOut');$('shop').classList.remove('fadingIn');
  intro.cancel();stopMusic();clearInterval(tick);pace?.stop();pace=null;
- if(emu)await emu.exit();for(const c of contexts.splice(0))if(c.state!=='closed')await c.close();emu=null;phase=round=0;ram=-1;positionPanel();
+ if(emu)await emu.exit();for(const c of contexts.splice(0))if(c.state!=='closed')await c.close();emu=null;$('hall').hidden=$('oracle').hidden=$('vision').hidden=true;inHall=false;station=-1;document.body.classList.remove('inHall');phase=round=0;ram=-1;positionPanel();
  document.body.classList.remove('playing');$('update').hidden=false;applySeed(randSeed(),true);await menu();closing=false;$('menu').hidden=false;$('game').hidden=true;$('round').textContent='';say('');
 }
 $('exit').onclick=()=>phase===3?clearRun().then(()=>stop(true)):stop();
-const updateControls=controls(()=>({emu,box,v2,phase,saver}));
+let inHall=false,station=-1;
+const desks=['Swap','Train','Move','Item','Nature','Evolve'];
+async function visit(n){
+ if(!inHall||busy||closing||box().getUint8(25)||box().getUint8(3300))return;
+ releaseKeys();
+ if(await send(21,n))poll();
+}
+const updateControls=controls(()=>({emu,box,v2,phase:inHall?6:phase,saver,hall:inHall,visit}));
+$('hall').innerHTML=desks.map((t,i)=>'<button data-desk="'+(i+1)+'">'+t+'</button>').join('');
+$('hall').onclick=e=>{if(e.target.dataset.desk)visit(+e.target.dataset.desk)};
+const lensIcon='<svg class="lensIcon" viewBox="0 0 32 32" aria-hidden="true" shape-rendering="crispEdges"><path fill="#110d25" d="M12 1h8v2h5v4h4v5h2v8h-2v5h-4v4h-5v2h-8v-2H7v-4H3v-5H1v-8h2V7h4V3h5z"/><path fill="#e49241" d="M12 3h8v2h5v3h2v4h2v8h-2v4h-3v3h-4v2h-8v-2H8v-3H5v-4H3v-8h2V8h3V5h4z"/><path fill="#ffdf7c" d="M12 3h8v2h5v4H9v15H5v-4H3v-8h2V8h3V5h4z"/><path fill="#57308d" d="M12 6h8v2h4v4h2v8h-2v4h-4v2h-8v-2H8v-4H6v-8h2V8h4z"/><path fill="#b28aff" d="M11 9h10v2h3v4H8v-4h3z"/><path fill="#fff6da" d="M7 15h3v-2h3v-2h6v2h3v2h3v3h-3v2h-3v2h-6v-2h-3v-2H7z"/><path fill="#702bd2" d="M12 13h8v7h-8z"/><path fill="#251444" d="M14 12h4v9h-4z"/><path fill="white" d="M12 12h3v3h-3zM9 4h3v3H9z"/></svg>';
+function oracle(b,p){
+ const btn=$('oracle'),out=$('vision');
+ const show=p===1&&hasHall(activeBuild)&&b.getUint8(3290)&&b.getUint8(3297);
+ btn.hidden=!show;
+ if(!show){out.hidden=true;return}
+ const n=b.getUint8(3291),kind=b.getUint8(3292),id=b.getUint16(3294,true),roll=b.getUint8(3293);
+ if(btn.dataset.left!==String(n)){
+  btn.dataset.left=n;
+  btn.innerHTML=lensIcon+'<span style="color:#ffdb76;letter-spacing:2px">'+'◆'.repeat(n)+'◇'.repeat(3-n)+'</span>';
+  btn.title='Oracle Lens · '+n+' of 3 uses left';btn.setAttribute('aria-label',btn.title);
+ }
+ btn.disabled=!n||!!kind;out.hidden=!kind;
+ if(!kind)return;
+ let text=kind===1?moveName(id):kind===2?'Switch · '+(id<6?readSlot(12+id).name:'reserve'):names.items[id]||'Use item';
+ const noRoll=/^(Seismic Toss|Night Shade|Dragon Rage|Sonic Boom|Super Fang|Nature’s Madness|Nature's Madness|Ruination|Endeavor|Counter|Mirror Coat|Metal Burst|Comeuppance|Bide|Final Gambit|Guillotine|Fissure|Horn Drill|Sheer Cold|Psywave)$/i.test(text.replaceAll('-',' '));
+ if(kind===1&&roll&&!noRoll){
+  const foe=readSlot(12+b.getUint8(2873)),j=foe.moves.indexOf(id),hp=b.getUint16(36+28*b.getUint8(2872),true);
+  const dmg=j>=0&&b.getUint16(2986+6*j,true)?b.getUint16(3162+j*32+2*(roll-85),true):0;
+  text+=' · Roll '+roll+'/100'+(hp&&dmg?' · '+(100*dmg/hp).toFixed(1)+'% non-crit':'');
+ }
+ if(out.textContent!==text)out.textContent=text;
+}
+$('oracle').onclick=async()=>{
+ if(phase!==1||!emu||closing||!hasHall(activeBuild))return;
+ for(let i=0;i<30&&phase===1&&emu&&box().getUint8(25);i++)await new Promise(r=>setTimeout(r,16));
+ if(!emu||phase!==1||box().getUint8(25)||!box().getUint8(3297))return;
+ // Refresh active slots and the 16 damage values on phones without the dock.
+ const turn=box().getUint8(3298);
+ box().setUint8(25,7);
+ for(let i=0;i<60&&emu&&phase===1&&box().getUint8(25);i++)await new Promise(r=>setTimeout(r,16));
+ if(!emu||closing||phase!==1||box().getUint8(25)||turn!==box().getUint8(3298)||!box().getUint8(3297))return;
+ box().setUint8(25,19);lastRead=0;saver?.changed();
+};
 const wide=matchMedia('(min-width: 1000px) and (min-height: 530px)');
 let dock=false,selection={},arenaSel={chosen:0,swap:false},snapshot='',reading=false,lastRead=0,lastGimmick='';
 function positionPanel(){
@@ -352,20 +395,30 @@ function poll(){
  if(!find())return;
  const b=box(),p=b.getUint8(23),r=b.getUint16(20,true);
  updateControls();
- if(p===phase&&r===round){
+ oracle(b,p);
+ const hub=p===2&&hasHall(activeBuild),desk=hub?b.getUint8(3296):-1;
+ if(hub&&busy&&desk!==station)return;
+ if(hub)$('hall').hidden=!!desk||!!b.getUint8(3300);
+ if(p===phase&&r===round&&desk===station){
   const gState=v2?b.getUint8(2874)+':'+b.getUint8(2876)+':'+b.getUint8(2877):'';
   const gimmickChanged=gState!==lastGimmick;
   if(gimmickChanged)lastGimmick=gState;
   if(dock&&phase===1&&!reading&&(gimmickChanged||Date.now()-lastRead>480)&&!$('match').querySelector('select:focus'))inspectTeam(true);
   return;
  }
- const active=p===6||p===1||p===7;
+ station=desk;inHall=hub&&!desk;
+ document.body.classList.toggle('inHall',inHall);
+ if(!hub)$('hall').hidden=true;
+ const active=p===6||p===1||p===7||inHall;
  const prevPhase=phase;
  clearTimeout(shopFadeTimer);shopFadeTimer=null;
  $('game').classList.remove('fadingOut');$('shop').classList.remove('fadingIn');
  $('fight').hidden=p!==6;
  $('team').textContent=p===6?'Lineup':'Team';
- if(!active){intro.cancel();if(p===2){if(prevPhase!==1)theme(0,'shop')}else stopMusic();}
+ if(hub){
+  releaseKeys();intro.cancel();
+  if(prevPhase!==2)theme(0,'shop');
+ }else if(!active){intro.cancel();if(p===2){if(prevPhase!==1)theme(0,'shop')}else stopMusic();}
  else if(!hasIntros(activeBuild)&&round!==0&&round!==r)theme(b.getUint8(22),'battle');
  else if(hasIntros(activeBuild)&&p===6)startRoom(b.getUint8(22));
  if(p!==phase){releaseKeys();if(p===6)arenaSel={chosen:0,swap:false}}
@@ -373,7 +426,7 @@ function poll(){
  const tierTag=r>=7?' · Apex':r>=5?' · Master':r>=3?' · Tactical':'';
  $('round').textContent=bosses[b.getUint8(22)]+' · Round '+r+tierTag;
  if(dock&&p===1){snapshot='';lastRead=0;$('match').textContent='Reading teams…';}
- if(prevPhase===1&&p===2){
+ if(prevPhase===1&&p===2&&!hub){
   // Short fade-out from battle finish into the Rewards Shop.
   stopMusic();
   $('pad').hidden=true;
@@ -395,6 +448,11 @@ function poll(){
  $('game').classList.toggle('ended',!active);
  $('shop').hidden=active;$('pad').hidden=!active||p===7;document.body.classList.toggle('playing',active);
  if(saver){if(p===3)$('exit').textContent='Menu';saver.flush()}
+ if(inHall){
+  $('round').textContent='Common room · '+b.getUint8(24)+' BP';
+  say('Walk up through the centre door to face '+bosses[(b.getUint8(22)+1)%bosses.length]+'.');
+  scrollTo(0,0);return;
+ }
  if(p===6){say(dock?'Reorder lineup on the right · Walk up and press A or tap Battle':'Lineup to reorder · Walk up and press A or tap Battle');return}
  if(p===7){
   const bid=b.getUint8(22),info=media('dialogues.json')?.[bid];
@@ -414,10 +472,10 @@ function poll(){
   });
   return;
  }
- if(p===2){member=offer=0;mode='swap';rewards();$('shop').scrollIntoView()}
+ if(p===2){member=offer=0;mode=desks[desk-1]?.toLowerCase()||'swap';trainDraft=null;evoChoice=0;naturePick=-1;moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'popular',list:[]};rewards();$('shop').scrollIntoView()}
  else if(p===3&&saver&&hasCustomTrain(activeBuild)&&b.getUint8(24)>=5){
   const foeName=bosses[b.getUint8(22)]||'Opponent',pts=b.getUint8(24);
-  $('shop').innerHTML='<div class="shopHead"><div class="shopTitle"><h2>Defeated by '+foeName+' · Round '+r+'</h2>'+bpBadge(pts)+'</div></div><div class="evoBox"><p class="evoEmpty">You have <b>'+pts+' BP</b> banked. Spend <b>5 BP</b> to fully heal your team and rematch '+foeName+'.</p></div><button class="primary wide" data-shop="revive">Revive &amp; rematch '+foeName+' · 5 BP ('+(pts-5)+' BP left)</button><button class="wide" data-shop="endrun">End run &amp; return to menu</button>';
+ $('shop').innerHTML='<div class="shopHead"><div class="shopTitle"><h2>Defeated by '+foeName+' · Round '+r+'</h2>'+bpBadge(pts)+'</div></div><div class="evoBox"><p class="evoEmpty">You have <b>'+pts+' BP</b> banked. Spend <b>5 BP</b> to fully heal your team and rematch '+foeName+'.</p></div><button class="primary wide" data-shop="revive">Revive &amp; rematch '+foeName+' · 5 BP ('+(pts-5)+' BP left)</button><button class="wide" data-shop="endrun">End run &amp; return to menu</button>';
   $('exit').textContent='End run';
   $('shop').scrollIntoView();
  }else if(p!==1){
@@ -453,7 +511,7 @@ window.addEventListener('blur',releaseKeys);
 window.addEventListener('keydown',e=>{
  if(e.target?.closest?.('input,select,textarea'))return;
  const k=keyboard[e.key];
- if(starting||closing||!emu||![1,6].includes(phase)||!Object.hasOwn(keyboard,e.key)||document.querySelector('dialog').open)return;
+ if(starting||closing||!emu||(!inHall&&![1,6].includes(phase))||!Object.hasOwn(keyboard,e.key)||document.querySelector('dialog').open)return;
  e.preventDefault();
  if(!e.repeat&&!heldKeys.has(k)){heldKeys.add(k);emu.pressDown(k)}
 });
@@ -482,8 +540,8 @@ function readSlot(i){
  return {id:word(0),itemId:word(6),name:dex.species?.[word(0)]?.name||names.species[word(0)],moves:[0,1,2,3].map(j=>word(8+2*j)),item:names.items[word(6)],ev:stats.map((_,j)=>b.getUint8(base+16+j)),iv:stats.map((_,j)=>b.getUint8(base+22+j))};
 }
 async function send(cmd,arg=0,value=0){
- if(busy||(cmd===15?phase!==3:phase!==2))return false;
- busy=true;
+ if(closing||busy||(cmd===15?phase!==3:phase!==2))return false;
+ busy=true;$('exit').disabled=true;
  try{
   const b=box();b.setUint8(26,member);b.setUint8(27,arg);b.setUint16(28,value,true);b.setUint8(25,cmd);
   for(let n=0;n<120;n++){
@@ -497,7 +555,7 @@ async function send(cmd,arg=0,value=0){
    }
   }
   say('The game has not responded yet.');return false;
- }finally{busy=false}
+ }finally{busy=false;if(!closing)$('exit').disabled=false}
 }
 const button=(id,text,on=false,off=false)=>'<button data-shop="'+id+'" aria-pressed="'+on+'" '+(off?'disabled':'')+'>'+text+'</button>';
 const select=(id,pairs)=>'<select id="'+id+'">'+pairs.map(([k,x])=>'<option value="'+k+'">'+x+'</option>').join('')+'</select>';
@@ -894,7 +952,10 @@ async function rewards(){
  const availTracks=SHOP_TRACKS.filter(([k])=>k==='off'||sheet?.shopTracks?.[k]||sheet?.roomTracks?.[k]);
  const curTrack=shopTrackKey();
  const trackPick=availTracks.length>1?'<label class="shopMusic" title="Shop music"><span>♪</span><select id="shopTrack" aria-label="Shop music">'+availTracks.map(([k,lbl])=>'<option value="'+k+'"'+(k===curTrack?' selected':'')+'>'+lbl+'</option>').join('')+'</select></label>':'';
- $('shop').innerHTML='<div class="shopHead"><div class="shopTitle"><h2>Victory</h2>'+bpBadge(points)+'</div>'+trackPick+'</div>'+grid(0,'m',member)+monCard(m,mDet,true)+(points?'<div class="tabs">'+tabList.map(label=>button('tab'+label.toLowerCase(),tabLabel(label),mode===label.toLowerCase())).join('')+'</div>'+controls:'')+'<button class="primary wide" data-shop="next">'+nextLbl+'</button>';
+ const hub=hasHall(activeBuild);
+ const lens=hub&&mode==='item'?'<button class="lensBuy" data-shop="lens" '+(b.getUint8(3290)||points<5?'disabled':'')+'>'+lensIcon+'<span>Oracle Lens · '+(b.getUint8(3290)?'Owned':'5 BP')+'<small>Reveal the enemy action and first damage roll 3 times per battle for this run.</small></span></button>':'';
+ const back=hub?button('back','Back to hall'):'';
+ $('shop').innerHTML='<div class="shopHead"><div class="shopTitle">'+(hub?back:'<h2>Victory</h2>')+''+bpBadge(points)+'</div>'+trackPick+'</div>'+lens+grid(0,'m',member)+monCard(m,mDet,true)+(points?'<div class="tabs">'+tabList.map(label=>button('tab'+label.toLowerCase(),tabLabel(label),mode===label.toLowerCase())).join('')+'</div>'+controls:'')+(hub?back:'<button class="primary wide" data-shop="next">'+nextLbl+'</button>');
  const st=$('shopTrack');
  if(st)st.onchange=()=>{localStorage.frontierShopTrack=st.value;theme(0,'shop')};
  if(points&&mode==='train'&&canTrain)bindTrainEvents(m,mDet);
@@ -921,6 +982,8 @@ $('shop').onclick=async e=>{
  else if(a.startsWith('tab'))mode=a.slice(3);
  else if(a.startsWith('evopick:')){evoChoice=+a.slice(8)}
  else if(a.startsWith('natpick:')){naturePick=+a.slice(8)}
+ else if(a==='back'){if(await send(20))poll();return}
+ else if(a==='lens')await send(18);
  else if(a==='next'){if(canTrain||!box().getUint8(24)||confirm('Leave unused BP behind?'))await send(5);return}
  else if(a==='swap'){await send(1,offer);trainDraft=null;evoChoice=0;naturePick=-1;moveState={slot:0,pick:0,q:'',cat:'All',stab:false,sort:'popular',list:[]}}
  else if(a==='roll')await send(2);

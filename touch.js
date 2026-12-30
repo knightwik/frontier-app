@@ -80,6 +80,7 @@ export function controls(state){
    if(kind===11&&Math.abs(dx)>22&&Math.abs(dx)>Math.abs(dy))return await pulse(dx>0?'r':'l');
    if(Math.max(Math.abs(dx),Math.abs(dy))>22)return await pulse(Math.abs(dx)>Math.abs(dy)?dx>0?'right':'left':dy>0?'down':'up');
    if(phase===6){
+    if(y<52&&state().hall){if(x<101||x>139)state().visit(x<101?Math.max(1,Math.min(3,1+Math.round((x-24)/32))):Math.max(4,Math.min(6,4+Math.round((x-152)/32))));else await pulse('up');return}
     if(y<52&&x>86&&x<154)return $('fight').click();
     const sx=x-box().getUint8(2954),sy=y-box().getUint8(2955);
     return await pulse(Math.abs(sx)>Math.abs(sy)?sx>0?'right':'left':sy>0?'down':'up');
@@ -129,10 +130,10 @@ export function controls(state){
   $('touch').textContent=enabled?'Buttons':'Touch';
   const b=phase===1&&v2?box():null,usable=b?.getUint8(2874)===2?b.getUint8(2876):0;
   const kind=b?.getUint8(2874),left=document.querySelector('[data-key=l]'),right=document.querySelector('[data-key=r]');
-  left.hidden=!!v2&&![1,2,11,12].includes(kind);
-  left.textContent=kind===11?'Prev':kind===12?'Close':'Info';
+  left.hidden=![11,12].includes(kind);
+  left.textContent=kind===11?'Prev':'Close';
   right.hidden=kind!==11;
-  document.querySelector('[data-key=start]').hidden=kind===11||kind===12;
+
   $('special').hidden=!usable;
   if(usable){$('special').textContent=['','Mega','Burst','Z-Move','Dynamax','Tera'][usable];$('special').setAttribute('aria-pressed',String(!!b.getUint8(2877)))}
  }
