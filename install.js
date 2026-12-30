@@ -1,3 +1,4 @@
+import v20 from './v20.js';
 import v19 from './v19.js';
 import v18 from './v18.js';
 import v17 from './v17.js';
@@ -26,7 +27,7 @@ const $=id=>document.getElementById(id);
 const files={};
 export const media=name=>files[name];
 export let build=pack.hash;
-const versions=[pack,v19,v18,v17,v16,v15,v14,v13,v12,v11,v10,v9,v8,v7,v6,v5,v4,v3,v2,legacy];
+const versions=[pack,v20,v19,v18,v17,v16,v15,v14,v13,v12,v11,v10,v9,v8,v7,v6,v5,v4,v3,v2,legacy];
 // Prior checkpoint-7 portrait/text revisions share the v7 ROM.
 const revisions=[preview,banner,textPack];
 const archives=[...versions,...revisions];
@@ -35,7 +36,7 @@ export const versionOf=id=>versions.length-versions.findIndex(v=>v.hash===canoni
 export const buildOf=n=>versions[versions.length-n].hash;
 const key=v=>v===legacy?'pack':'pack-v'+versionOf(v.hash);
 export const modern=id=>latest(id)||id===v2.hash;
-export const hasHall=id=>canonical(id)===pack.hash;
+export const hasHall=id=>canonical(id)===pack.hash||canonical(id)===v20.hash;
 export const hasArenaScout=id=>hasHall(id)||canonical(id)===v19.hash;
 export const hasTieredSwap=id=>hasArenaScout(id)||canonical(id)===v18.hash;
 export const hasNatureShop=id=>hasTieredSwap(id)||canonical(id)===v17.hash||canonical(id)===v16.hash;
@@ -70,7 +71,7 @@ export async function prepare(ready){
   const version=revisions.includes(archiveInfo)?v7:archiveInfo;
   if(raw.byteLength!==archiveInfo.length)throw Error('Choose the unmodified Frontier-Game.zip.');
   const digest=await crypto.subtle.digest('SHA-256',raw);
-  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==archiveInfo.hash)throw Error('Wrong version. Choose Frontier-Game-v18.zip.');
+  if(Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('')!==archiveInfo.hash)throw Error('Wrong version. Choose Frontier-Game-v19.zip.');
   
   // Large ArrayBuffers can exceed Chromium's per-record serialization limit.
   // Blob payloads are stored separately. Earlier imports are ArrayBuffers.

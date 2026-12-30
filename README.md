@@ -1,8 +1,22 @@
 # Frontier
 
-[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v17.zip in Files. Wait for Offline ready before disconnecting.
+[Open Frontier](https://knightwik.github.io/frontier-app/) in Safari. Use Share → Add to Home Screen. Open the new icon while online and select Frontier-Game-v19.zip in Files. Wait for Offline ready before disconnecting.
 
 The installer validates the exact archive and stores the files locally in IndexedDB. No upload, remote game hosting or tunnel is involved. The ROM, artwork, trainer themes, and game-specific names are deliberately absent from this repository.
+
+## v19 · Checkpoint 21
+
+Use Check update → Apply update → Import v19 and choose `Frontier-Game-v19.zip`. Existing runs keep their original ROM (`v20.js` preserved for v18 saves).
+
+- **All 21 DS-Style Alola Arena Sprites:** Replaced all 21 Alola boss arena sprites (Kukui, Guzma, Lana, Hau, Gladion, Plumeria, Lusamine, Hala, Olivia, Acerola, Kahili, Nanu, Hapu, Ilima, Kiawe, Mallow, Sophocles, Mina, Faba, Dexio, Sina) with crisp 32×32 DS-style pixel overworld sprites matching the Sinnoh/Unova/Kalos arena roster.
+
+## v18 · Checkpoint 20
+
+Use Check update → Apply update → Import v18 and choose `Frontier-Game-v18.zip`. Existing runs keep their original ROM (`v19.js` preserved for v17 saves).
+
+- **Walkable Common Room Hallway:** Replaced the static intermission screen between boss arenas with a walkable Elite Four–style common room featuring six service counters and animated doors.
+- **Oracle Lens (5 BP):** One-time run purchase at the Item desk granting 3 uses per battle (refreshed each battle) to reveal the opponent's committed action and exact first normal damage roll.
+- **Simplified Emulator Controls:** Removed on-screen `Info` and `Start` buttons while keeping keyboard shortcuts and contextual controls.
 
 ## v17 · Checkpoint 19
 
