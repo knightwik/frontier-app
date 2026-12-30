@@ -435,13 +435,22 @@ body.arena #tools #fight{min-width:72px}
 }
 /* Landscape mobile Teams modal: sticky left/right Pokémon rails so moves appear immediately */
 @media(orientation:landscape) and (max-height:540px){
- dialog{width:min(99vw,980px);max-height:96dvh;padding:6px 8px;border-radius:14px}
- dialog #close{min-height:28px;height:28px;padding:2px 11px;font-size:12px;border-radius:8px;margin:0 0 4px 6px}
- dialog #match{padding:2px 0 4px;margin:0}
- dialog #match.hasFoes{display:grid;grid-template-columns:114px minmax(0,1fr) 104px;gap:6px;align-items:start}
+ /* Keep both rails inside the cutout in either landscape orientation. */
+ dialog{
+  --edge:max(58px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --bottom:env(safe-area-inset-bottom,0px);
+  width:min(980px,100vw - 2 * var(--edge));max-width:none;
+  max-height:calc(100dvh - var(--bottom) - 8px);bottom:var(--bottom);
+  padding:4px 5px;border-radius:14px;scrollbar-width:none
+ }
+ dialog #close{min-height:44px;height:44px;padding:0 12px;font-size:14px;border-radius:10px;margin:0 0 4px 6px}
+ dialog:has(#match.hasFoes)[open]{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
+ dialog:has(#match.hasFoes) #close{grid-area:1/1;justify-self:end;width:104px;margin:0;top:0}
+ dialog #match{padding:0;margin:0}
+ dialog #match.hasFoes{grid-area:1/1;display:grid;grid-template-columns:114px minmax(0,1fr) 104px;gap:6px;align-items:start}
  dialog #match.preOnly{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;align-items:start}
  dialog #match .mineRoster{grid-column:1;grid-row:1;grid-template-columns:1fr;gap:3px;margin:0;position:sticky;top:0}
- dialog #match .roster.foes{grid-column:3;grid-row:1;grid-template-columns:1fr;gap:3px;margin:0;position:sticky;top:0}
+ dialog #match .roster.foes{padding-top:48px;grid-column:3;grid-row:1;grid-template-columns:1fr;gap:3px;margin:0;position:sticky;top:0}
  dialog #match .matchBody{grid-column:2;grid-row:1;display:block;min-width:0}
  dialog #match .roster button{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:4px;padding:3px 4px;min-height:45px;text-align:left;border-radius:8px;font-size:10.5px}
  dialog #match .roster.foes button{grid-template-columns:26px minmax(0,1fr);min-height:42px;padding:3px 4px}
@@ -461,15 +470,36 @@ body.arena #tools #fight{min-width:72px}
  dialog #match .arenaAct button{min-height:30px;font-size:11.5px}
  dialog #match .scoutTag{min-height:28px;font-size:10.5px;padding:0 8px}
  dialog #match .both{gap:6px}
- dialog #match .column{padding:7px}
- dialog #match .column>div{min-height:62px}
- dialog #match h3{font-size:11px;padding-bottom:3px}
- dialog #match details.attack{margin-top:4px;padding:0 7px}
- dialog #match .attack>summary{padding:5px 0;min-height:48px}
- dialog #match .attackName{font-size:12px}
- dialog #match .attack strong{font-size:15px}
- dialog #match .attack .range{font-size:10.5px}
- dialog #match .attack .hit,dialog #match .attack .ko{font-size:11.5px}
+ dialog #match .column{padding:6px}
+ dialog #match .column>div{min-height:0}
+ dialog #match h3{font-size:11px;padding-bottom:2px}
+ dialog #match .monHead{flex-direction:row;align-items:center;justify-content:space-between;gap:4px}
+ dialog #match .monHead .hpbar{flex:0 0 46%;margin:0}
+ dialog #match .column>div>small{display:block;font-size:11.5px;margin:2px 0;line-height:1.2}
+ dialog #match .column>div details.monDrop{margin-top:0}
+ dialog #match .column>div details.monDrop>summary{min-height:27px;line-height:1.2}
+ dialog #match details.attack{margin-top:4px;padding:0 6px}
+ dialog #match .attack>summary{
+  grid-template-columns:auto 1fr auto;gap:1px 6px;
+  padding:4px 0;min-height:clamp(42px,11dvh,52px);line-height:1.15;align-content:center
+ }
+ dialog #match .attackName{font-size:12px;grid-column:1/3}
+ dialog #match .attack strong{font-size:15px;grid-row:2;grid-column:1}
+ dialog #match .attack .range{font-size:10.5px;grid-area:2/2}
+ dialog #match .attack .hit,dialog #match .attack .ko{grid-column:3;font-size:11.5px}
+ dialog #match .attack .ko{white-space:normal}
+ dialog #match .attack:not(:has(.range)) strong{grid-column:1/3}
+ dialog #match.hasFoes .arenaAct{float:left;width:55%;margin-right:5px}
+ dialog #match.hasFoes .arenaAct button{padding-inline:4px}
+ dialog #match.hasFoes .both{clear:both}
+ dialog #match .roster button{padding-block:2px}
+ @media(max-height:390px){
+  dialog #match .roster.foes button{min-height:40px}
+  dialog #match .column{padding:4px}
+  dialog #match .attack>summary{padding:2px 0}
+  dialog #match details.attack{margin-top:3px}
+  dialog #match .column>div details.monDrop>summary{min-height:24px}
+ }
 }
 </style><style>
 .lensIcon{width:32px;height:32px;vertical-align:middle;flex:none}
