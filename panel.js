@@ -422,7 +422,6 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   const cols=panel.querySelectorAll('.both .column');
   const openDealt=keepDealt&&cols[0]?[...cols[0].querySelectorAll('details')].map(d=>d.open):[];
   const openTaken=keepTaken&&cols[1]?[...cols[1].querySelectorAll('details')].map(d=>d.open):[];
-  const openKey=!!panel.querySelector('details.key')?.open;
   const badgesArr=getBadges();
   const mineBadge=badgesArr[mine];
   const speedHtml=r=>(r.spd?'<span class="spd '+r.spd.cls+'" title="'+r.spd.tip+'">'+r.spd.text+'</span>':'')+(r.badge?'<span class="strike '+r.badge.cls+'" title="'+r.badge.tip+'">'+r.badge.text+'</span>':'');
@@ -439,7 +438,6 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
    '<div class="matchBody">'+
     '<div class="target"><small class="field">'+['Speed '+a.speed+' vs '+o.speed,a.weather,terrain,trick?'Trick Room':''].filter(Boolean).join(' · ')+'</small>'+foeMegaBtn+'<button id="crit" aria-pressed="'+crit+'">Crit</button></div>'+
     '<div class="both">'+column(a,o,'Dealt',mineBadge.note)+column(o,a,'Taken')+'</div>'+
-    '<details class="key"><summary>How to read damage</summary>Bold numbers show average non-crit damage on hit. Smaller numbers show the damage range. Hit chance and KO chance (factoring in accuracy and weighted crit probability) appear on the right. Color-coded Fast / Slow / Tie pills show turn order. Delayed moves (Future Sight, Doom Desire) do not trigger top KO badges. Purple M·KO / M·KO? badges show KOs only possible after Mega Evolution (and M·Fast when Mega flips speed order). Single enemy Mega Stone holders are automatically simulated as Mega. Bench Intimidate auto-applies −1 Atk on switch-in.</details>'+
    '</div>';
   for(const el of panel.querySelectorAll('[data-mine]'))el.onclick=()=>{const next=+el.dataset.mine,same=next===mine;mine=next;draw(same,true)};
   for(const el of panel.querySelectorAll('[data-theirs]'))el.onclick=()=>{const next=+el.dataset.theirs,same=next===theirs;theirs=next;draw(true,same)};
@@ -448,7 +446,6 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   const newCols=panel.querySelectorAll('.both .column');
   if(newCols[0])newCols[0].querySelectorAll('details').forEach((el,i)=>el.open=!!openDealt[i]);
   if(newCols[1])newCols[1].querySelectorAll('details').forEach((el,i)=>el.open=!!openTaken[i]);
-  const keyEl=panel.querySelector('details.key');if(keyEl)keyEl.open=openKey;
  }
  draw(prevMine===undefined||prevMine===mine,prevTheirs===undefined||prevTheirs===theirs);if(dock)return;
  dialog.showModal();dialog.scrollTop=0;pace.pause();

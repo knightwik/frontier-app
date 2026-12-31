@@ -114,7 +114,7 @@ body.docked header{margin-bottom:10px}
 #match{margin:0;padding:12px;clear:both}
 #match .roster{margin:0 0 11px;gap:6px}
 #match .roster button{position:relative;font-size:13px;padding:8px 6px 7px;line-height:1.25;border-radius:12px}
-#match .roster .rname{display:block;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#match .roster .rname{display:block;font-weight:700;margin-top:2px;white-space:normal;overflow-wrap:anywhere;text-wrap:balance}
 #match .roster .portrait{display:block;position:relative;width:52px;height:52px;margin:-4px auto 2px}
 #match .roster img{display:block;width:52px;height:52px;margin:0;image-rendering:pixelated}
 #match .roster img.held{position:absolute;width:24px;height:24px;bottom:-1px;right:-10px;border-radius:50%;background:#100d20dd;box-shadow:0 0 0 1px #aca5c77a}
@@ -202,8 +202,6 @@ body.docked header{margin-bottom:10px}
 #match .attack .ko.maybe{color:#ffca75}
 #match .attack .ko.sure{color:var(--ink)}
 #match .attack p{font-size:12px;margin:6px 0 10px}
-#match .key{font-size:12px;color:#aba3c3;border:0;padding-bottom:0}
-#match .key>summary{padding-block:8px}
 dialog{width:min(98vw,680px);padding:6px}
 dialog #close{min-height:36px;margin:0 0 5px}
 @media(min-width:1150px){#match .roster{grid-template-columns:repeat(6,minmax(0,1fr))}#match .roster button{font-size:12.5px;padding:9px 5px 8px}#match .column{padding:12px}#match .attack strong{font-size:20px}#match .attack .range{font-size:13px}#match .attack .hit,#match .attack .ko{font-size:14px}}
@@ -445,9 +443,9 @@ body.arena #tools #fight{min-width:72px}
  }
  dialog #close{min-height:44px;height:44px;padding:0 12px;font-size:14px;border-radius:10px;margin:0 0 4px 6px}
  dialog:has(#match.hasFoes)[open]{display:grid;grid-template-columns:minmax(0,1fr);align-items:start}
- dialog:has(#match.hasFoes) #close{grid-area:1/1;justify-self:end;width:104px;margin:0;top:0}
+ dialog:has(#match.hasFoes) #close{grid-area:1/1;justify-self:end;width:116px;margin:0;top:0}
  dialog #match{padding:0;margin:0}
- dialog #match.hasFoes{grid-area:1/1;display:grid;grid-template-columns:114px minmax(0,1fr) 104px;gap:6px;align-items:start}
+ dialog #match.hasFoes{grid-area:1/1;display:grid;grid-template-columns:114px minmax(0,1fr) 116px;gap:6px;align-items:start}
  dialog #match.preOnly{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;align-items:start}
  dialog #match .mineRoster{grid-column:1;grid-row:1;grid-template-columns:1fr;gap:3px;margin:0;position:sticky;top:0}
  dialog #match .roster.foes{padding-top:48px;grid-column:3;grid-row:1;grid-template-columns:1fr;gap:3px;margin:0;position:sticky;top:0}
@@ -463,10 +461,23 @@ body.arena #tools #fight{min-width:72px}
  dialog #match .roster.foes .portrait,dialog #match .roster.foes img{width:31px;height:31px;margin:0}
  dialog #match .roster img.held{width:15px;height:15px;right:-3px;bottom:-2px}
  dialog #match .roster .rmeta{display:flex;flex-direction:column;gap:1px;min-width:0}
- dialog #match .roster .rname{font-size:11px;line-height:1.15;margin:0}
+ dialog #match .roster .rname{font-size:11px;line-height:1.05;margin:0;letter-spacing:-.15px}
+ dialog #match .roster .rmeta{gap:0}
+ @media(max-height:390px){
+  dialog #match .roster .rname,dialog #match .roster.foes .rname{font-size:10px;line-height:1}
+ }
+ /* Share spare height between moves without stretching expanded descriptions. */
+ dialog #match.hasFoes .matchBody:not(:has(.arenaAct)){
+  display:flex;flex-direction:column;min-height:calc(100dvh - var(--bottom) - 20px)
+ }
+ dialog #match.hasFoes .both{flex:1;align-items:stretch}
+ dialog #match.hasFoes .both:has(details[open]){align-items:start}
+ dialog #match.hasFoes .column{display:flex;flex-direction:column}
+ dialog #match.hasFoes .attack:not([open]){flex:1 0 auto}
+ dialog #match.hasFoes .attack:not([open])>summary{height:100%}
  dialog #match .roster .hpbar.mini{height:10px;margin:1px 0 0;border-width:1px}
  dialog #match .roster .hpbar.mini span{font-size:8.5px;line-height:8px}
- dialog #match .roster .rstat{justify-content:flex-start;gap:2px;min-height:0;margin-top:2px}
+ dialog #match .roster .rstat{justify-content:flex-start;gap:2px;min-height:0;margin-top:1px}
  dialog #match .roster .spd,dialog #match .roster .strike{font-size:8.5px;padding:0 3px;line-height:1.25}
  dialog #match .shiny-mark{width:11px;height:11px;top:2px;right:2px}
  dialog #match .target{margin:0 0 5px;gap:5px;flex-wrap:wrap}
