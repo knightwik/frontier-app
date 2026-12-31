@@ -21,7 +21,7 @@ const hpBar=(m,compact=false)=>{
  const label=compact?pct+'%':pct+'% · '+m.hp+'/'+m.max;
  return '<span class="hpbar'+(compact?' mini':'')+' '+zone+'"><i style="width:'+raw.toFixed(1)+'%"></i><span>'+label+'</span></span>';
 };
-const monInfoDropdown=(m,natName,statRows,statHeader)=>{
+const monInfoDropdown=(m,natName,statRows,statHeader,opponent)=>{
  const abDesc=m.abilityData?.text||'No description available.';
  const itemIcon=m.itemData?.icon?'<img class="ddItemIco" alt="" src="data:image/png;base64,'+m.itemData.icon+'">':'';
  const itemBlock=m.item
@@ -29,6 +29,7 @@ const monInfoDropdown=(m,natName,statRows,statHeader)=>{
   :'<div class="ddEntry ddEmpty"><div><b>Item:</b> None</div></div>';
  return '<details class="monDrop"><summary>'+m.ability+' · '+(m.item||'No item')+'</summary>'+
   '<div class="ddBody">'+
+   (m.speed?'<div class="ddEntry matchupSpeed"><b>Speed '+m.speed+'</b>'+(opponent?' vs '+opponent.speed+' ('+opponent.name+')':'')+'</div>':'')+
    '<div class="ddEntry"><div><b>'+m.ability+':</b> '+abDesc+'</div></div>'+
    itemBlock+
    '<div class="ddStats"><small>Lv. 100 · '+natName+' · '+statHeader+'</small><div class="ddStatGrid">'+statRows+'</div></div>'+
@@ -234,7 +235,7 @@ export function arenaPanel({dock,state,box,readSlot,names,moveName,dex,rule,v2,c
    if(megaPossible)return {spd:megaSpd||baseSpd,badge:{cls:'mega',text:'M·KO?',tip:(megaSpd?'Faster & possible':'Possible')+' KO only after Mega Evolution ('+koFmt(megaBest)+')'},note:(megaSpd?'Faster & KO only after Mega (':'KO only after Mega (')+koFmt(megaBest)+')'};
    return {spd:baseSpd,badge:null,note:''};
   };
-  const headInfo=(m,note='')=>'<div><div class="monHead"><b>'+shinyTag(m)+m.name+'</b>'+hpBar(m)+'</div><small>'+[(m.typesOverride||dex.species?.[m.id]?.types)?.join('/'),m.megaPreview?'Mega preview':'',note?'<span class="megaNote">'+note+'</span>':'',m.intimidated?'Intimidate':'',rule===3&&m.tera?'Tera '+m.tera:''].filter(Boolean).join(' · ')+'</small>'+monInfoDropdown(m,NATURES[m.nature]||'Hardy',statGrid(m),'Stat · Base/EV/IV')+'</div>';
+  const headInfo=(m,opponent,note='')=>'<div><div class="monHead"><b>'+shinyTag(m)+m.name+'</b>'+hpBar(m)+'</div><small>'+[(m.typesOverride||dex.species?.[m.id]?.types)?.join('/'),m.megaPreview?'Mega preview':'',note?'<span class="megaNote">'+note+'</span>':'',m.intimidated?'Intimidate':'',rule===3&&m.tera?'Tera '+m.tera:''].filter(Boolean).join(' · ')+'</small>'+monInfoDropdown(m,NATURES[m.nature]||'Hardy',statGrid(m),'Stat · Base/EV/IV',opponent)+'</div>';
   function drawScout(keepDealt=true,keepTaken=true){
    const cols=panel.querySelectorAll('.both .column');
    const openDealt=keepDealt&&cols[0]?[...cols[0].querySelectorAll('details')].map(d=>d.open):[];
@@ -258,9 +259,9 @@ export function arenaPanel({dock,state,box,readSlot,names,moveName,dex,rule,v2,c
     '<div class="matchBody">'+
      '<div class="target arenaAct"><button id="leadBtn" '+(state.chosen===0||!canReorder?'disabled':'')+'>Make lead</button><button id="swapBtn" aria-pressed="'+state.swap+'" '+(!canReorder?'disabled':'')+'>'+(state.swap?'Cancel swap':'Swap')+'</button><span class="scoutTag" title="BP earned for winning this round is halved (⌊BP/2⌋)">Scouted · ½ BP</span></div>'+
      (state.swap?'<small class="field swapHint">Select a teammate to swap with '+team[state.chosen].name+'</small>':'')+
-     '<div class="target"><small class="field">Speed '+a.speed+' vs '+o.speed+'</small>'+foeMegaBtn+'<button id="crit" aria-pressed="'+state.crit+'">Crit</button></div>'+
-     '<div class="both"><div class="column"><h3>Dealt'+(state.chosen===0?' (Lead)':'')+'</h3>'+headInfo(a,mineBadge.note)+a.moves.filter(Boolean).map((id,i)=>row(a,o,id,i).content).join('')+'</div>'+
-      '<div class="column"><h3>Taken (Enemy)</h3>'+headInfo(o)+o.moves.filter(Boolean).map((id,i)=>row(o,a,id,i).content).join('')+'</div></div>'+
+     '<div class="target">'+foeMegaBtn+'<button id="crit" aria-pressed="'+state.crit+'">Crit</button></div>'+
+     '<div class="both"><div class="column"><h3>Dealt'+(state.chosen===0?' (Lead)':'')+'</h3>'+headInfo(a,o,mineBadge.note)+a.moves.filter(Boolean).map((id,i)=>row(a,o,id,i).content).join('')+'</div>'+
+      '<div class="column"><h3>Taken (Enemy)</h3>'+headInfo(o,a)+o.moves.filter(Boolean).map((id,i)=>row(o,a,id,i).content).join('')+'</div></div>'+
     '</div>';
    for(const el of panel.querySelectorAll('[data-slot]'))el.onclick=()=>{
     const target=+el.dataset.slot;
@@ -289,7 +290,7 @@ export function arenaPanel({dock,state,box,readSlot,names,moveName,dex,rule,v2,c
  function draw(keepOpen=true){
   const opened=keepOpen?[...panel.querySelectorAll('details')].map(d=>d.open):[];
   const m=team[state.chosen];
-  const headInfo='<div><div class="monHead"><b>'+shinyTag(m)+m.name+'</b>'+hpBar(m)+'</div><small>'+[dex.species?.[m.id]?.types?.join('/'),m.speed?'Speed '+m.speed:'',m.item==='Choice Scarf'?'Scarf':'',rule===3&&m.tera?'Tera '+m.tera:''].filter(Boolean).join(' · ')+'</small>'+monInfoDropdown(m,NATURES[m.nature]||'Hardy',statGrid(m),'Stat · Base/EV/IV')+'</div>';
+  const headInfo='<div><div class="monHead"><b>'+shinyTag(m)+m.name+'</b>'+hpBar(m)+'</div><small>'+[dex.species?.[m.id]?.types?.join('/'),m.item==='Choice Scarf'?'Scarf':'',rule===3&&m.tera?'Tera '+m.tera:''].filter(Boolean).join(' · ')+'</small>'+monInfoDropdown(m,NATURES[m.nature]||'Hardy',statGrid(m),'Stat · Base/EV/IV')+'</div>';
   const scoutBtn=canScout&&canReorder?'<button id="scoutBtn" class="scoutBtn" title="Reveal full enemy team before battle (halves BP earned this round)">Scout enemy (½ BP)</button>':'';
   panel.classList.add('preOnly');panel.classList.remove('hasFoes');
   panel.innerHTML='<div class="grid roster mineRoster">'+team.map((x,i)=>'<button class="'+(i===0?'lead':'')+'" data-slot="'+i+'" aria-pressed="'+(i===state.chosen)+'">'+shinyCorner(x)+art(x)+'<span class="rmeta"><span class="rname">'+x.name+'</span>'+hpBar(x,true)+'<span class="rstat">'+(i===0?'<span class="strike sure">Lead</span>':(x.speed?'Spe '+x.speed:''))+'</span></span></button>').join('')+'</div>'+
@@ -364,7 +365,7 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   const key=['hp','atk','def','spe','spa','spd'][i],base=(m.statsOverride||dex.species?.[m.id]?.stats)?.[key];
   return '<span><b>'+['HP','Atk','Def','Spe','SpA','SpD'][i]+'</b> '+(base??'–')+'/'+v+'/'+m.iv[i]+'</span>';
  }).join('');
- const info=(m,note='')=>'<div><div class="monHead"><b>'+shinyTag(m)+m.name+'</b>'+hpBar(m)+'</div><small>'+[(m.typesOverride||dex.species?.[m.id]?.types)?.join('/'),status(m),tag(m),m.megaPreview?'Mega preview':'',note?'<span class="megaNote">'+note+'</span>':'',m.intimidated?'Intimidate':'',m.seeded?'Leech Seed':'',m.active&&m.flags&2?'Confused':'',m.entry?'Entry −'+(100*m.entry/m.max).toFixed(1)+'%':'',m.sub?'Substitute':'',rule===3?'Tera '+m.tera:'',m.gimmick===4?'Dynamax':m.gimmick===5?'Terastallized':'',m.screen&1?'Reflect':'',m.screen&2?'Light Screen':'',m.screen&32?'Veil':'',m.screen&16?'Tailwind':''].filter(Boolean).join(' · ')+'</small>'+monInfoDropdown(m,NATURES[m.nature]||'Hardy',statGrid(m),'Base/EV/IV')+'</div>';
+ const info=(m,opponent,note='')=>'<div><div class="monHead"><b>'+shinyTag(m)+m.name+'</b>'+hpBar(m)+'</div><small>'+[(m.typesOverride||dex.species?.[m.id]?.types)?.join('/'),status(m),tag(m),m.megaPreview?'Mega preview':'',note?'<span class="megaNote">'+note+'</span>':'',m.intimidated?'Intimidate':'',m.seeded?'Leech Seed':'',m.active&&m.flags&2?'Confused':'',m.entry?'Entry −'+(100*m.entry/m.max).toFixed(1)+'%':'',m.sub?'Substitute':'',rule===3?'Tera '+m.tera:'',m.gimmick===4?'Dynamax':m.gimmick===5?'Terastallized':'',m.screen&1?'Reflect':'',m.screen&2?'Light Screen':'',m.screen&32?'Veil':'',m.screen&16?'Tailwind':''].filter(Boolean).join(' · ')+'</small>'+monInfoDropdown(m,NATURES[m.nature]||'Hardy',statGrid(m),'Base/EV/IV',opponent)+'</div>';
  const row=(p,q,id,i,normal=false,badgeOnly=false)=>buildMoveRow(p,q,id,i,{b,dex,moveName,v2,v3,v4,crit,normal,badgeOnly});
  const alreadyMega=team.slice(0,6).some(x=>!x.megaPreview&&(x.gimmick===1||isMegaName(x.name)));
  const foeAlreadyMega=team.slice(6).some(x=>!x.megaPreview&&(x.gimmick===1||isMegaName(x.name)));
@@ -426,7 +427,8 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   const mineBadge=badgesArr[mine];
   const speedHtml=r=>(r.spd?'<span class="spd '+r.spd.cls+'" title="'+r.spd.tip+'">'+r.spd.text+'</span>':'')+(r.badge?'<span class="strike '+r.badge.cls+'" title="'+r.badge.tip+'">'+r.badge.text+'</span>':'');
   const foes=team.slice(6).map((m,i)=>({m,idx:i+6})).filter(x=>x.m.max).sort((x,y)=>(y.m.hp>0)-(x.m.hp>0)||x.idx-y.idx);
-  const column=(p,q,label,note='')=>'<div class="column"><h3>'+label+'</h3>'+info(p,note)+p.moves.map((id,i)=>row(p,q,id,i).content).join('')+'</div>';
+  const field=[a.weather,terrain,trick?'Trick Room':''].filter(Boolean).join(' · ');
+  const column=(p,q,label,controls,note='')=>'<div class="column"><h3 class="matchTitle">'+label+controls+'</h3>'+info(p,q,note)+p.moves.map((id,i)=>row(p,q,id,i).content).join('')+'</div>';
   const foeMegaBtn=showFoeMegaToggle?'<button id="foeMega" class="foeMega" aria-pressed="'+foeMega+'" title="Simulate opponent Mega Evolution">Foe Mega</button>':'';
   const foeStrip='<div class="grid roster foes">'+foes.map(({m,idx})=>{
    const disp=foeCanMega(m)&&(foeMegaCount===1||foeMega)?megaInfo(m.name,m.item)?.name||m.name:m.name;
@@ -436,8 +438,8 @@ export function teamPanel({dock,selection,box,readSlot,pace,names,moveName,say,d
   panel.innerHTML='<div class="grid roster mineRoster">'+team.slice(0,6).map((m,i)=>'<button class="'+(m.hp?'':'out')+'" data-mine="'+i+'" aria-pressed="'+(i===mine)+'">'+shinyCorner(m)+art(m)+'<span class="rmeta"><span class="rname">'+m.name+'</span>'+hpBar(m,true)+'<span class="rstat">'+speedHtml(badgesArr[i])+'</span></span></button>').join('')+'</div>'+
    foeStrip+
    '<div class="matchBody">'+
-    '<div class="target"><small class="field">'+['Speed '+a.speed+' vs '+o.speed,a.weather,terrain,trick?'Trick Room':''].filter(Boolean).join(' · ')+'</small>'+foeMegaBtn+'<button id="crit" aria-pressed="'+crit+'">Crit</button></div>'+
-    '<div class="both">'+column(a,o,'Dealt',mineBadge.note)+column(o,a,'Taken')+'</div>'+
+    (field?'<small class="field battleField">'+field+'</small>':'')+
+    '<div class="both">'+column(a,o,'Dealt','<button id="crit" aria-pressed="'+crit+'">Crit</button>',mineBadge.note)+column(o,a,'Taken',foeMegaBtn)+'</div>'+
    '</div>';
   for(const el of panel.querySelectorAll('[data-mine]'))el.onclick=()=>{const next=+el.dataset.mine,same=next===mine;mine=next;draw(same,true)};
   for(const el of panel.querySelectorAll('[data-theirs]'))el.onclick=()=>{const next=+el.dataset.theirs,same=next===theirs;theirs=next;draw(true,same)};

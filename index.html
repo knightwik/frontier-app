@@ -148,8 +148,12 @@ body.docked header{margin-bottom:10px}
 #match .target{display:flex;align-items:center;gap:7px;margin:2px 0 8px}
 #match .target .field{flex:1;padding:0 4px;text-align:left;font-size:12.5px;color:#cfc7e4}
 #match .target button{flex:none;min-height:32px;padding:4px 12px;font-size:13px}
-#match .target .foeMega{white-space:nowrap}
-#match .target .foeMega[aria-pressed=true]{background:#3a2763;border-color:#d8b4fe;color:#f3e8ff}
+#match .foeMega{white-space:nowrap}
+#match .matchTitle{display:flex;justify-content:space-between;align-items:center;min-height:37px}
+#match .matchTitle button{min-height:32px;padding:3px 10px;font-size:12px;text-transform:none;letter-spacing:normal}
+#match .battleField{display:block;margin:0 0 4px;color:#cfc7e4}
+#match .matchupSpeed{flex-wrap:wrap}
+#match .foeMega[aria-pressed=true]{background:#3a2763;border-color:#d8b4fe;color:#f3e8ff}
 #match .roster.foes{margin:0 0 8px;gap:5px}
 #match .roster.foes button{background:rgba(239,68,68,.10);border-color:rgba(248,113,113,.32);padding:5px 4px 5px;border-radius:10px;font-size:11.5px}
 #match .roster.foes button:hover{background:rgba(239,68,68,.17);border-color:rgba(248,113,113,.5)}
@@ -481,7 +485,9 @@ body.arena #tools #fight{min-width:72px}
  dialog #match .roster .spd,dialog #match .roster .strike{font-size:8.5px;padding:0 3px;line-height:1.25}
  dialog #match .shiny-mark{width:11px;height:11px;top:2px;right:2px}
  dialog #match .target{margin:0 0 5px;gap:5px;flex-wrap:wrap}
- dialog #match .target .field{font-size:11.5px;padding:0 2px}
+ dialog #match .matchTitle,dialog #match .matchTitle button{min-height:28px}
+ dialog #match .matchTitle{margin-top:-3px;min-height:30px}
+ dialog #match .arenaAct+.target{justify-content:flex-end}
  dialog #match .target button{min-height:28px;padding:3px 9px;font-size:11.5px}
  dialog #match .arenaAct button{min-height:30px;font-size:11.5px}
  dialog #match .scoutTag{min-height:28px;font-size:10.5px;padding:0 8px}
