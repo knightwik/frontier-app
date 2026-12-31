@@ -451,14 +451,19 @@ body.arena #tools #fight{min-width:72px}
  dialog #match.preOnly{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;align-items:start}
  dialog #match .mineRoster{grid-column:1;grid-row:1;grid-template-columns:1fr;gap:3px;margin:0;position:sticky;top:0}
  dialog #match .roster.foes{padding-top:48px;grid-column:3;grid-row:1;grid-template-columns:1fr;gap:3px;margin:0;position:sticky;top:0}
+ /* Fill both roster rails, but keep all six slots visible when details expand. */
+ dialog #match.hasFoes .roster{
+  align-self:stretch;grid-auto-rows:1fr;
+  max-height:max(308px,100dvh - var(--bottom) - 20px)
+ }
  dialog #match .matchBody{grid-column:2;grid-row:1;display:block;min-width:0}
- dialog #match .roster button{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:4px;padding:3px 4px;min-height:45px;text-align:left;border-radius:8px;font-size:10.5px}
- dialog #match .roster.foes button{grid-template-columns:26px minmax(0,1fr);min-height:42px;padding:3px 4px}
- dialog #match .roster .portrait,dialog #match .roster img{width:28px;height:28px;margin:0}
- dialog #match .roster.foes .portrait,dialog #match .roster.foes img{width:26px;height:26px;margin:0}
- dialog #match .roster img.held{width:13px;height:13px;right:-3px;bottom:-2px}
+ dialog #match .roster button{display:grid;grid-template-columns:34px minmax(0,1fr);align-items:center;gap:4px;padding:3px 4px;min-height:45px;text-align:left;border-radius:8px;font-size:10.5px}
+ dialog #match .roster.foes button{grid-template-columns:31px minmax(0,1fr);min-height:42px;padding:3px 4px}
+ dialog #match .roster .portrait,dialog #match .roster img{width:34px;height:34px;margin:0}
+ dialog #match .roster.foes .portrait,dialog #match .roster.foes img{width:31px;height:31px;margin:0}
+ dialog #match .roster img.held{width:15px;height:15px;right:-3px;bottom:-2px}
  dialog #match .roster .rmeta{display:flex;flex-direction:column;gap:1px;min-width:0}
- dialog #match .roster .rname{font-size:10px;line-height:1.15;margin:0}
+ dialog #match .roster .rname{font-size:11px;line-height:1.15;margin:0}
  dialog #match .roster .hpbar.mini{height:10px;margin:1px 0 0;border-width:1px}
  dialog #match .roster .hpbar.mini span{font-size:8.5px;line-height:8px}
  dialog #match .roster .rstat{justify-content:flex-start;gap:2px;min-height:0;margin-top:2px}
